@@ -3,145 +3,350 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Royal Co-op Baccarat</title>
+  <title>Royal Baccarat — VIP Casino Lounge</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/socket.io/socket.io.js"></script>
   <style>
     :root {
+      --bg-deep: #06130d;
       --felt-dark: #072619;
       --felt-mid: #0d422d;
+      --card-bg: rgba(11, 26, 20, 0.85);
       --gold: #d4af37;
       --gold-bright: #f7df8b;
-      --p1: #f5c542;
-      --p2: #38bdf8;
-      --red: #d93838;
-      --blue: #2563eb;
-      --green: #16a34a;
-      --panel: rgba(8, 16, 13, 0.88);
+      --border: rgba(212, 175, 55, 0.28);
+      --muted: #98b0a5;
+      --p0: #f5c542;
+      --p1: #38bdf8;
+      --p2: #4ade80;
+      --p3: #fb7185;
+      --p4: #c084fc;
+      --p5: #fb923c;
     }
+
     * { box-sizing: border-box; user-select: none; }
     body {
       margin: 0;
       font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
       color: #f4f4f0;
-      background: radial-gradient(circle at 50% 35%, var(--felt-mid), var(--felt-dark) 75%);
+      background:
+        radial-gradient(circle at 18% 15%, rgba(212, 175, 55, 0.11), transparent 40%),
+        radial-gradient(circle at 82% 80%, rgba(16, 185, 129, 0.10), transparent 45%),
+        radial-gradient(circle at 50% 35%, var(--felt-mid), var(--bg-deep) 80%);
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
       overflow-x: hidden;
     }
-
-    /* Overlays (Login & Lobby) */
-    .overlay {
-      position: fixed; inset: 0;
-      background: rgba(4, 12, 9, 0.88);
-      backdrop-filter: blur(8px);
-      display: flex; align-items: center; justify-content: center;
-      z-index: 100; padding: 16px;
-    }
     .hidden { display: none !important; }
-    .modal-card {
-      width: 100%; max-width: 400px;
-      background: #0d1b15;
-      border: 1px solid rgba(212, 175, 55, 0.45);
-      border-radius: 16px;
-      padding: 28px;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.65);
+
+    /* ================= BUTTONS & INPUTS ================= */
+    .btn {
+      padding: 12px 18px; border-radius: 10px; border: none;
+      font-weight: 800; font-size: 14px; cursor: pointer; transition: 0.16s ease;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     }
-    .modal-card h1 {
-      margin: 0 0 6px;
-      font-size: 24px;
+    .btn-full { width: 100%; }
+    .btn-gold {
+      background: linear-gradient(135deg, #c79a24, #f5d87d);
+      color: #1a1202;
+      box-shadow: 0 6px 20px rgba(212, 175, 55, 0.22);
+    }
+    .btn-gold:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-emerald {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.22);
+    }
+    .btn-emerald:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-outline {
+      background: rgba(212, 175, 55, 0.08);
       color: var(--gold-bright);
-      text-align: center;
-      letter-spacing: 1px;
+      border: 1px solid rgba(212, 175, 55, 0.5);
     }
-    .modal-sub {
-      text-align: center; color: #9fb3aa; font-size: 13px; margin-bottom: 20px;
+    .btn-outline:hover { background: rgba(212, 175, 55, 0.18); }
+    .btn-ghost {
+      background: rgba(255,255,255,0.06);
+      color: #dce7e2;
+      border: 1px solid rgba(255,255,255,0.14);
+      padding: 8px 13px; font-size: 12px; border-radius: 8px; cursor: pointer; font-weight: 700;
     }
+    .btn-ghost:hover { border-color: var(--gold); color: var(--gold-bright); }
+
     .field { margin-bottom: 14px; }
-    .field label { display: block; font-size: 12px; color: #b8c9c1; margin-bottom: 5px; }
+    .field label { display: block; font-size: 12px; color: #b8c9c1; margin-bottom: 6px; font-weight: 600; }
     .field input {
-      width: 100%; padding: 11px 12px; border-radius: 8px;
-      border: 1px solid #2b4539; background: #07120d; color: #fff;
+      width: 100%; padding: 12px 14px; border-radius: 10px;
+      border: 1px solid #2b4539; background: rgba(6, 16, 11, 0.9); color: #fff;
       font-size: 14px; outline: none; user-select: text;
     }
-    .field input:focus { border-color: var(--gold); }
-    .btn {
-      width: 100%; padding: 11px 16px; border-radius: 8px; border: none;
-      font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.15s;
-    }
-    .btn-gold {
-      background: linear-gradient(135deg, #c99d28, #f3d576);
-      color: #1a1302;
-    }
-    .btn-gold:hover { filter: brightness(1.08); }
-    .btn-outline {
-      background: transparent; color: var(--gold-bright);
-      border: 1px solid rgba(212,175,55,0.5);
-    }
-    .btn-outline:hover { background: rgba(212,175,55,0.12); }
-    .switch-link {
-      text-align: center; margin-top: 14px; font-size: 13px; color: #9fb3aa;
-    }
-    .switch-link a { color: var(--gold-bright); cursor: pointer; text-decoration: underline; }
+    .field input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,175,55,0.15); }
     .err-text { color: #f87171; font-size: 13px; min-height: 18px; margin-bottom: 10px; text-align: center; }
-    .divider {
-      text-align: center; color: #6e857b; font-size: 12px; margin: 16px 0;
+
+    /* ================= 1. AUTH SCREEN ================= */
+    #authScreen {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px;
+    }
+    .auth-shell {
+      width: 100%; max-width: 880px;
+      display: grid; grid-template-columns: 1.1fr 1fr;
+      background: rgba(9, 21, 16, 0.92);
+      border: 1px solid rgba(212, 175, 55, 0.42);
+      border-radius: 22px; overflow: hidden;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
+    }
+    .auth-hero {
+      padding: 44px 36px;
+      background:
+        radial-gradient(circle at 25% 25%, rgba(212,175,55,0.22), transparent 55%),
+        linear-gradient(160deg, #0b3322, #061810);
+      display: flex; flex-direction: column; justify-content: space-between;
+      border-right: 1px solid var(--border);
+    }
+    .hero-emblem {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-size: 13px; font-weight: 800; letter-spacing: 2px; color: var(--gold-bright);
+    }
+    .auth-hero h1 {
+      font-size: 36px; line-height: 1.12; margin: 18px 0 12px; color: #fff;
+    }
+    .auth-hero h1 span { color: var(--gold-bright); }
+    .auth-hero p { color: #b6c9c0; font-size: 14px; line-height: 1.6; margin: 0 0 24px; }
+    .perk-list { display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: #d5e3dc; }
+    .perk-item { display: flex; align-items: center; gap: 10px; }
+    .perk-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold-bright); }
+
+    .auth-form-box { padding: 40px 34px; display: flex; flex-direction: column; justify-content: center; }
+    .auth-form-box h2 { margin: 0 0 6px; font-size: 22px; color: var(--gold-bright); }
+    .auth-sub { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+    .switch-link { text-align: center; margin-top: 16px; font-size: 13px; color: var(--muted); }
+    .switch-link a { color: var(--gold-bright); cursor: pointer; text-decoration: underline; font-weight: 600; }
+
+    /* ================= 2. FULL-PAGE HOME DASHBOARD ================= */
+    #homeScreen {
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+    }
+    .home-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 32px;
+      background: rgba(6, 16, 12, 0.82);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .nav-brand {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 18px; font-weight: 900; letter-spacing: 2px; color: var(--gold-bright);
+    }
+    .nav-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .balance-pill {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(212, 175, 55, 0.14);
+      border: 1px solid rgba(212, 175, 55, 0.48);
+      padding: 7px 14px; border-radius: 999px;
+      font-weight: 800; color: var(--gold-bright); font-size: 14px;
+    }
+    .nav-user {
+      display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px;
+    }
+    .mini-avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, #1d4d38, #0d2b1e);
+      border: 2px solid var(--gold);
+      display: flex; align-items: center; justify-content: center; font-size: 16px;
     }
 
-    /* Top Bar */
+    .home-container {
+      max-width: 1140px; width: 100%; margin: 0 auto;
+      padding: 32px 24px 48px;
+      display: flex; flex-direction: column; gap: 28px;
+    }
+
+    /* Profile & Avatar Hero Banner */
+    .profile-banner {
+      display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center;
+      background:
+        radial-gradient(circle at 85% 20%, rgba(212, 175, 55, 0.18), transparent 50%),
+        linear-gradient(135deg, rgba(13, 44, 31, 0.92), rgba(7, 21, 15, 0.96));
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      border-radius: 22px; padding: 28px 32px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .profile-left { display: flex; align-items: center; gap: 20px; }
+    .big-avatar {
+      width: 82px; height: 82px; border-radius: 50%; flex-shrink: 0;
+      background: radial-gradient(circle at 30% 30%, #245c43, #0b2419);
+      border: 3px solid var(--gold-bright);
+      box-shadow: 0 0 28px rgba(212, 175, 55, 0.35);
+      display: flex; align-items: center; justify-content: center; font-size: 40px;
+    }
+    .profile-meta .welcome-tag {
+      font-size: 11px; letter-spacing: 2px; font-weight: 800; color: var(--gold-bright);
+      text-transform: uppercase;
+    }
+    .profile-meta h1 { margin: 4px 0 6px; font-size: 28px; }
+    .profile-balance-row {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      font-size: 15px; color: #cbe0d6;
+    }
+    .profile-balance-row strong { color: var(--gold-bright); font-size: 20px; }
+
+    .avatar-picker-box {
+      background: rgba(5, 16, 11, 0.65);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px; padding: 14px 16px;
+    }
+    .avatar-picker-title {
+      font-size: 11px; letter-spacing: 1.5px; color: var(--muted);
+      font-weight: 700; margin-bottom: 10px; text-transform: uppercase;
+    }
+    .avatar-grid {
+      display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px;
+    }
+    .avatar-opt {
+      height: 40px; border-radius: 10px;
+      background: rgba(255,255,255,0.05);
+      border: 2px solid transparent;
+      font-size: 20px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: 0.15s;
+    }
+    .avatar-opt:hover { background: rgba(212,175,55,0.15); transform: translateY(-2px); }
+    .avatar-opt.selected {
+      border-color: var(--gold-bright);
+      background: rgba(212,175,55,0.22);
+      box-shadow: 0 0 12px rgba(212,175,55,0.35);
+    }
+
+    /* Mode Cards Grid */
+    .modes-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;
+    }
+    .mode-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px; padding: 26px 24px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      transition: 0.2s ease;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.35);
+    }
+    .mode-card:hover {
+      border-color: rgba(212, 175, 55, 0.65);
+      transform: translateY(-3px);
+    }
+    .mode-icon {
+      width: 52px; height: 52px; border-radius: 14px;
+      background: rgba(212, 175, 55, 0.14);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; margin-bottom: 16px;
+    }
+    .mode-card h3 { margin: 0 0 8px; font-size: 20px; color: #fff; }
+    .mode-card p { margin: 0 0 20px; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+
+    /* Seat Count Selector */
+    .seat-selector-label {
+      font-size: 12px; color: #c7d9d0; font-weight: 700; margin-bottom: 8px;
+      display: flex; justify-content: space-between;
+    }
+    .seat-pills {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 16px;
+    }
+    .seat-pill {
+      padding: 9px 0; border-radius: 9px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.14);
+      color: #d8e5df; font-weight: 800; font-size: 14px; cursor: pointer;
+      transition: 0.15s;
+    }
+    .seat-pill:hover { border-color: var(--gold); }
+    .seat-pill.active {
+      background: linear-gradient(135deg, #c79a24, #f5d87d);
+      color: #1a1202; border-color: transparent;
+    }
+
+    /* Payouts Strip */
+    .payouts-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+      background: rgba(6, 18, 13, 0.72);
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      border-radius: 16px; padding: 18px 22px;
+    }
+    .payout-item { display: flex; flex-direction: column; gap: 3px; }
+    .payout-item span { font-size: 11px; letter-spacing: 1px; color: var(--muted); font-weight: 700; }
+    .payout-item strong { font-size: 16px; color: var(--gold-bright); }
+
+    /* ================= 3. GAME TABLE SCREEN ================= */
+    #gameScreen {
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+    }
     .topbar {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 10px 20px; background: var(--panel);
-      border-bottom: 1px solid rgba(212,175,55,0.28);
+      padding: 10px 20px; background: rgba(6, 16, 12, 0.9);
+      border-bottom: 1px solid var(--border);
       gap: 12px; flex-wrap: wrap;
     }
-    .brand { font-weight: 800; color: var(--gold-bright); letter-spacing: 1.5px; font-size: 15px; }
+    .top-left { display: flex; align-items: center; gap: 12px; }
     .room-pill {
       display: inline-flex; align-items: center; gap: 8px;
       background: rgba(212,175,55,0.14); border: 1px solid rgba(212,175,55,0.45);
       padding: 5px 12px; border-radius: 999px; font-size: 13px;
     }
     .room-pill code { font-size: 15px; font-weight: 800; color: var(--gold-bright); letter-spacing: 2px; }
+    .cap-pill {
+      background: rgba(255,255,255,0.08); padding: 4px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; color: #d1fae5;
+    }
     .top-actions { display: flex; gap: 8px; align-items: center; }
-    .mini-btn {
-      background: #13281f; color: #e2ede8; border: 1px solid #2b4d3f;
-      padding: 6px 11px; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 600;
-    }
-    .mini-btn:hover { border-color: var(--gold); }
 
-    /* Players Bar */
-    .seats {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
-      max-width: 920px; width: 100%; margin: 12px auto 0; padding: 0 16px;
+    /* Dynamic Multi-Player Seats */
+    .seats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      max-width: 1040px; width: 100%; margin: 12px auto 0; padding: 0 16px;
     }
-    .seat {
-      background: rgba(6, 18, 13, 0.78);
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 12px; padding: 10px 14px;
-      display: flex; justify-content: space-between; align-items: center;
+    .seat-card {
+      background: rgba(6, 18, 13, 0.84);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px; padding: 10px 12px;
+      display: flex; align-items: center; gap: 10px;
+      border-left: 4px solid #334155;
+      transition: 0.2s;
     }
-    .seat.p1 { border-left: 4px solid var(--p1); }
-    .seat.p2 { border-left: 4px solid var(--p2); }
-    .seat-name { font-weight: 700; font-size: 14px; }
-    .seat-pts { color: var(--gold-bright); font-weight: 800; font-size: 16px; }
+    .seat-card.empty { opacity: 0.55; border-style: dashed; }
+    .seat-avatar {
+      width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+      background: rgba(255,255,255,0.07);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; border: 2px solid transparent;
+    }
+    .seat-info { flex: 1; min-width: 0; }
+    .seat-name {
+      font-weight: 700; font-size: 13px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .seat-pts { color: var(--gold-bright); font-weight: 800; font-size: 14px; }
     .badge {
-      font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
-      background: rgba(255,255,255,0.1); color: #cbd5e1;
+      font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+      background: rgba(255,255,255,0.1); color: #cbd5e1; white-space: nowrap;
     }
     .badge.ready { background: #16a34a; color: #fff; }
 
     /* Main Table */
     .table-wrap {
-      flex: 1; max-width: 960px; width: 100%; margin: 12px auto; padding: 0 16px;
+      flex: 1; max-width: 1040px; width: 100%; margin: 12px auto; padding: 0 16px 20px;
       display: flex; flex-direction: column; gap: 14px;
     }
     .hands-area {
       position: relative;
       display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
-      background: rgba(4, 24, 15, 0.55);
-      border: 1px solid rgba(212,175,55,0.28);
-      border-radius: 18px; padding: 18px; min-height: 195px;
+      background: radial-gradient(circle at 50% 40%, rgba(16, 68, 45, 0.55), rgba(4, 24, 15, 0.72));
+      border: 1px solid rgba(212,175,55,0.34);
+      border-radius: 20px; padding: 20px; min-height: 200px;
+      box-shadow: inset 0 0 40px rgba(0,0,0,0.45);
     }
     .hand-box { display: flex; flex-direction: column; align-items: center; }
     .hand-header {
@@ -150,16 +355,16 @@
     }
     .score-pill {
       background: #0a1712; border: 1px solid var(--gold);
-      color: var(--gold-bright); padding: 2px 10px; border-radius: 999px; font-size: 15px;
+      color: var(--gold-bright); padding: 2px 11px; border-radius: 999px; font-size: 15px;
     }
     .cards-row {
       display: flex; gap: 10px; align-items: center; justify-content: center; min-height: 112px;
     }
     .card {
-      width: 74px; height: 106px; border-radius: 8px;
+      width: 74px; height: 106px; border-radius: 9px;
       background: #fff; color: #111;
       border: 1px solid #d4d4d8;
-      box-shadow: 0 8px 18px rgba(0,0,0,0.45);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.48);
       display: flex; flex-direction: column; justify-content: space-between;
       padding: 6px 8px; font-weight: 800;
       animation: dealIn 0.28s ease-out;
@@ -175,14 +380,14 @@
 
     .banner {
       position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-      background: rgba(8, 18, 13, 0.94);
-      border: 2px solid var(--gold);
-      padding: 10px 26px; border-radius: 12px;
-      text-align: center; box-shadow: 0 10px 35px rgba(0,0,0,0.75);
+      background: rgba(8, 18, 13, 0.95);
+      border: 2px solid var(--gold-bright);
+      padding: 12px 28px; border-radius: 14px;
+      text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,0.8);
       pointer-events: none; z-index: 10;
     }
     .banner h2 { margin: 0; font-size: 20px; color: var(--gold-bright); letter-spacing: 1px; }
-    .banner p { margin: 4px 0 0; font-size: 13px; color: #d1fae5; }
+    .banner p { margin: 4px 0 0; font-size: 13px; color: #d1fae5; font-weight: 600; }
 
     /* Betting Grid */
     .bet-grid {
@@ -190,35 +395,37 @@
     }
     .spot {
       background: rgba(8, 36, 24, 0.72);
-      border: 2px solid rgba(212,175,55,0.35);
+      border: 2px solid rgba(212,175,55,0.32);
       border-radius: 14px; padding: 14px 8px;
       text-align: center; cursor: pointer; transition: 0.15s;
       display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-      min-height: 112px;
+      min-height: 118px;
     }
     .spot:hover { border-color: var(--gold-bright); background: rgba(16, 62, 43, 0.85); transform: translateY(-2px); }
-    .spot.win-glow { border-color: #4ade80; box-shadow: 0 0 22px rgba(74, 222, 128, 0.5); }
+    .spot.win-glow { border-color: #4ade80; box-shadow: 0 0 24px rgba(74, 222, 128, 0.55); }
     .spot-title { font-weight: 800; font-size: 15px; letter-spacing: 1px; }
-    .spot-odds { font-size: 11px; color: #9fb3aa; margin-top: 2px; }
-    .spot-chips { display: flex; gap: 6px; margin-top: 10px; min-height: 28px; flex-wrap: wrap; justify-content: center; }
-    .chip-tag {
-      font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
-      color: #0b110e; box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    .spot-odds { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .spot-chips {
+      display: flex; gap: 5px; margin-top: 10px; min-height: 26px;
+      flex-wrap: wrap; justify-content: center;
     }
-    .chip-tag.p1 { background: var(--p1); }
-    .chip-tag.p2 { background: var(--p2); }
+    .chip-tag {
+      font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+      color: #09110d; box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+      display: inline-flex; align-items: center; gap: 3px;
+    }
 
-    /* Controls & Chips */
+    /* Controls */
     .controls {
       display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
-      gap: 12px; background: var(--panel);
-      border: 1px solid rgba(212,175,55,0.28);
+      gap: 12px; background: rgba(7, 17, 13, 0.9);
+      border: 1px solid var(--border);
       border-radius: 14px; padding: 12px 16px;
     }
     .chips-rack { display: flex; gap: 8px; align-items: center; }
     .chip-btn {
       width: 48px; height: 48px; border-radius: 50%;
-      border: 3px dashed rgba(255,255,255,0.7);
+      border: 3px dashed rgba(255,255,255,0.72);
       font-weight: 800; font-size: 12px; color: #fff; cursor: pointer;
       transition: 0.15s; box-shadow: 0 4px 10px rgba(0,0,0,0.45);
     }
@@ -229,183 +436,290 @@
     .c500 { background: #7c3aed; }
     .c1000 { background: #b45309; }
 
-    .action-btns { display: flex; gap: 10px; align-items: center; }
+    .action-btns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .deal-btn {
       padding: 12px 24px; border-radius: 10px; border: none;
       background: linear-gradient(135deg, #c99d28, #f3d576);
       color: #1a1302; font-weight: 900; font-size: 14px; cursor: pointer;
     }
     .deal-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .clear-btn {
-      padding: 12px 16px; border-radius: 10px; border: 1px solid #475569;
-      background: #14221c; color: #e2e8f0; font-weight: 700; cursor: pointer;
+    .sec-btn {
+      padding: 11px 14px; border-radius: 10px; border: 1px solid #3c5449;
+      background: #11241c; color: #e2e8f0; font-weight: 700; cursor: pointer; font-size: 13px;
     }
+    .sec-btn:hover { border-color: var(--gold); }
 
-    /* Bead Plate */
+    /* Roadmap */
     .roadmap {
-      background: rgba(6, 18, 13, 0.72);
+      background: rgba(6, 18, 13, 0.78);
       border: 1px solid rgba(212,175,55,0.22);
       border-radius: 12px; padding: 10px 14px;
       display: flex; align-items: center; gap: 10px; overflow-x: auto;
     }
-    .roadmap-label { font-size: 11px; color: #9fb3aa; font-weight: 700; white-space: nowrap; }
+    .roadmap-label { font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; }
     .beads { display: flex; gap: 6px; }
     .bead {
       width: 24px; height: 24px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
       font-size: 11px; font-weight: 800; color: #fff; flex-shrink: 0;
     }
-    .bead.player { background: var(--blue); }
-    .bead.banker { background: var(--red); }
-    .bead.tie { background: var(--green); }
+    .bead.player { background: #2563eb; }
+    .bead.banker { background: #dc2626; }
+    .bead.tie { background: #16a34a; }
 
     .toast {
-      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-      background: #991b1b; color: #fff; padding: 9px 18px; border-radius: 8px;
-      font-size: 13px; font-weight: 600; z-index: 200;
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+      background: #142b21; border: 1px solid var(--gold); color: #fff;
+      padding: 10px 20px; border-radius: 10px;
+      font-size: 13px; font-weight: 700; z-index: 300;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+
+    @media (max-width: 900px) {
+      .auth-shell { grid-template-columns: 1fr; }
+      .auth-hero { display: none; }
+      .profile-banner { grid-template-columns: 1fr; }
+      .modes-grid { grid-template-columns: 1fr; }
+      .payouts-strip { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 700px) {
       .bet-grid { grid-template-columns: repeat(2, 1fr); }
       .hands-area { grid-template-columns: 1fr; }
+      .home-nav { padding: 14px 16px; }
     }
   </style>
 </head>
 <body>
 
-  <!-- 1. LOGIN / SIGNUP OVERLAY -->
-  <div id="authOverlay" class="overlay">
-    <div class="modal-card">
-      <h1>ROYAL BACCARAT</h1>
-      <div class="modal-sub" id="authSub">Sign in to join the co-op table</div>
-      <div class="err-text" id="authErr"></div>
+  <!-- ================= 1. AUTH SCREEN ================= -->
+  <section id="authScreen">
+    <div class="auth-shell">
+      <div class="auth-hero">
+        <div>
+          <div class="hero-emblem">♠ ROYAL BACCARAT LOUNGE</div>
+          <h1>Classic Punto Banco, <span>Solo or With Friends.</span></h1>
+          <p>Play authentic 8-deck Baccarat with persistent cloud points, customizable avatars, and live multi-player rooms for up to 6 players.</p>
+        </div>
+        <div class="perk-list">
+          <div class="perk-item"><span class="perk-dot"></span> 10,000 free virtual points on signup</div>
+          <div class="perk-item"><span class="perk-dot"></span> Instant Solo VIP table or 2–6 player rooms</div>
+          <div class="perk-item"><span class="perk-dot"></span> Server-dealt 8-deck shoe & live roadmaps</div>
+        </div>
+      </div>
 
-      <div class="field hidden" id="userField">
-        <label>Username (shown on the table)</label>
-        <input id="authUsername" type="text" placeholder="e.g. AcePlayer" />
-      </div>
-      <div class="field">
-        <label>Email</label>
-        <input id="authEmail" type="email" placeholder="you@example.com" />
-      </div>
-      <div class="field">
-        <label>Password (min 6 characters)</label>
-        <input id="authPass" type="password" placeholder="••••••••" />
-      </div>
-      <button class="btn btn-gold" id="authSubmitBtn">Log In</button>
-      <div class="switch-link">
-        <span id="switchPrompt">Don't have an account?</span>
-        <a id="switchAuthMode">Sign Up (Get 10,000 pts)</a>
-      </div>
-    </div>
-  </div>
+      <div class="auth-form-box">
+        <h2 id="authHeading">Welcome Back</h2>
+        <div class="auth-sub" id="authSub">Sign in to enter the lounge</div>
+        <div class="err-text" id="authErr"></div>
 
-  <!-- 2. ROOM LOBBY OVERLAY -->
-  <div id="lobbyOverlay" class="overlay hidden">
-    <div class="modal-card">
-      <h1>CO-OP LOBBY</h1>
-      <div class="modal-sub" id="lobbyUser">Signed in</div>
-      <div class="err-text" id="lobbyErr"></div>
-
-      <button class="btn btn-gold" id="createRoomBtn">Create New 2-Player Table</button>
-      <div class="divider">— OR JOIN A FRIEND —</div>
-      <div class="field">
-        <input id="roomCodeInput" type="text" maxlength="6" placeholder="Enter 6-letter Room Code" style="text-transform:uppercase; text-align:center; letter-spacing:3px; font-weight:700;" />
+        <div class="field hidden" id="userField">
+          <label>Player Name</label>
+          <input id="authUsername" type="text" placeholder="e.g. AcePlayer" />
+        </div>
+        <div class="field">
+          <label>Email Address</label>
+          <input id="authEmail" type="email" placeholder="you@example.com" />
+        </div>
+        <div class="field">
+          <label>Password (min 6 characters)</label>
+          <input id="authPass" type="password" placeholder="••••••••" />
+        </div>
+        <button class="btn btn-gold btn-full" id="authSubmitBtn">Log In</button>
+        <div class="switch-link">
+          <span id="switchPrompt">New here?</span>
+          <a id="switchAuthMode">Create Free Account (+10,000 pts)</a>
+        </div>
       </div>
-      <button class="btn btn-outline" id="joinRoomBtn">Join Table</button>
-      <div class="switch-link"><a id="logoutLobbyBtn">Sign Out</a></div>
-    </div>
-  </div>
-
-  <!-- 3. MAIN TABLE UI -->
-  <header class="topbar">
-    <div class="brand">ROYAL CO-OP BACCARAT</div>
-    <div class="room-pill">
-      ROOM <code id="roomCodeDisplay">------</code>
-      <button class="mini-btn" id="copyCodeBtn">Copy</button>
-    </div>
-    <div class="top-actions">
-      <span style="font-size:12px; color:#9fb3aa;">Shoe: <b id="shoeCount">416</b></span>
-      <button class="mini-btn hidden" id="refillBtn">+10,000 Free Refill</button>
-      <button class="mini-btn" id="muteBtn">Sound: ON</button>
-      <button class="mini-btn" id="logoutBtn">Logout</button>
-    </div>
-  </header>
-
-  <section class="seats">
-    <div class="seat p1" id="seat0">
-      <div>
-        <div class="seat-name" id="seat0Name">Waiting for Player 1...</div>
-        <div class="seat-pts" id="seat0Pts">—</div>
-      </div>
-      <span class="badge" id="seat0Badge">EMPTY</span>
-    </div>
-    <div class="seat p2" id="seat1">
-      <div>
-        <div class="seat-name" id="seat1Name">Waiting for Player 2...</div>
-        <div class="seat-pts" id="seat1Pts">—</div>
-      </div>
-      <span class="badge" id="seat1Badge">OPEN SEAT</span>
     </div>
   </section>
 
-  <main class="table-wrap">
-    <div class="hands-area">
-      <div class="hand-box">
-        <div class="hand-header">PLAYER <span class="score-pill" id="pScore">-</span></div>
-        <div class="cards-row" id="pCards"></div>
+  <!-- ================= 2. FULL-PAGE HOME DASHBOARD ================= -->
+  <section id="homeScreen" class="hidden">
+    <nav class="home-nav">
+      <div class="nav-brand">♠ ROYAL BACCARAT</div>
+      <div class="nav-right">
+        <div class="balance-pill">🪙 <span id="navPoints">0</span> pts</div>
+        <button class="btn-ghost hidden" id="homeRefillBtn">+10,000 Free Refill</button>
+        <div class="nav-user">
+          <div class="mini-avatar" id="navAvatar">👑</div>
+          <span id="navUsername">Player</span>
+        </div>
+        <button class="btn-ghost" id="logoutHomeBtn">Sign Out</button>
       </div>
-      <div class="hand-box">
-        <div class="hand-header">BANKER <span class="score-pill" id="bScore">-</span></div>
-        <div class="cards-row" id="bCards"></div>
-      </div>
-      <div class="banner hidden" id="resultBanner">
-        <h2 id="bannerTitle">BANKER WINS</h2>
-        <p id="bannerSub">+500 pts</p>
-      </div>
-    </div>
+    </nav>
 
-    <div class="bet-grid">
-      <div class="spot" data-spot="pPair">
-        <div><div class="spot-title">P PAIR</div><div class="spot-odds">11 : 1</div></div>
-        <div class="spot-chips" id="chips-pPair"></div>
-      </div>
-      <div class="spot" data-spot="player">
-        <div><div class="spot-title" style="color:#60a5fa;">PLAYER</div><div class="spot-odds">1 : 1</div></div>
-        <div class="spot-chips" id="chips-player"></div>
-      </div>
-      <div class="spot" data-spot="tie">
-        <div><div class="spot-title" style="color:#4ade80;">TIE</div><div class="spot-odds">8 : 1</div></div>
-        <div class="spot-chips" id="chips-tie"></div>
-      </div>
-      <div class="spot" data-spot="banker">
-        <div><div class="spot-title" style="color:#f87171;">BANKER</div><div class="spot-odds">0.95 : 1</div></div>
-        <div class="spot-chips" id="chips-banker"></div>
-      </div>
-      <div class="spot" data-spot="bPair">
-        <div><div class="spot-title">B PAIR</div><div class="spot-odds">11 : 1</div></div>
-        <div class="spot-chips" id="chips-bPair"></div>
-      </div>
-    </div>
+    <div class="home-container">
+      <!-- Player Profile & Avatar Picker -->
+      <div class="profile-banner">
+        <div class="profile-left">
+          <div class="big-avatar" id="heroAvatar">👑</div>
+          <div class="profile-meta">
+            <div class="welcome-tag">VIP Member Lounge</div>
+            <h1 id="heroUsername">Welcome, Player</h1>
+            <div class="profile-balance-row">
+              <span>Bankroll: <strong id="heroPoints">10,000</strong> pts</span>
+              <span>•</span>
+              <span style="color:#4ade80;">● Connected</span>
+            </div>
+          </div>
+        </div>
 
-    <div class="controls">
-      <div class="chips-rack">
-        <button class="chip-btn c10" data-val="10">10</button>
-        <button class="chip-btn c50" data-val="50">50</button>
-        <button class="chip-btn c100 active" data-val="100">100</button>
-        <button class="chip-btn c500" data-val="500">500</button>
-        <button class="chip-btn c1000" data-val="1000">1K</button>
+        <div class="avatar-picker-box">
+          <div class="avatar-picker-title">Choose Your Table Icon</div>
+          <div class="avatar-grid" id="avatarGrid">
+            <button class="avatar-opt" data-av="👑">👑</button>
+            <button class="avatar-opt" data-av="🦁">🦁</button>
+            <button class="avatar-opt" data-av="🦊">🦊</button>
+            <button class="avatar-opt" data-av="🐉">🐉</button>
+            <button class="avatar-opt" data-av="♠️">♠️</button>
+            <button class="avatar-opt" data-av="💎">💎</button>
+            <button class="avatar-opt" data-av="🎩">🎩</button>
+            <button class="avatar-opt" data-av="🔥">🔥</button>
+          </div>
+        </div>
       </div>
-      <div class="action-btns">
-        <button class="clear-btn" id="clearBtn">Clear (C)</button>
-        <button class="deal-btn" id="readyBtn">READY / DEAL (Enter)</button>
-      </div>
-    </div>
 
-    <div class="roadmap">
-      <span class="roadmap-label">HISTORY:</span>
-      <div class="beads" id="beads"></div>
+      <div class="err-text" id="homeErr" style="margin: -14px 0 -10px;"></div>
+
+      <!-- 3 Play Modes -->
+      <div class="modes-grid">
+        <!-- Card 1: Single Player -->
+        <div class="mode-card">
+          <div>
+            <div class="mode-icon">🎯</div>
+            <h3>Single Player (Solo)</h3>
+            <p>Play at your own pace on a private 1-seat VIP table. Your points still sync live with your account, and cards deal the instant you hit Ready.</p>
+          </div>
+          <button class="btn btn-emerald btn-full" id="playSoloBtn">Play Solo Now</button>
+        </div>
+
+        <!-- Card 2: Host Multiplayer -->
+        <div class="mode-card">
+          <div>
+            <div class="mode-icon">🃏</div>
+            <h3>Host Multiplayer Table</h3>
+            <p>Create a private room and invite friends with a 6-letter code. Choose how many seats your table supports below.</p>
+            <div class="seat-selector-label">
+              <span>Max Players</span>
+              <span id="selectedSeatsText" style="color:var(--gold-bright);">4 Players</span>
+            </div>
+            <div class="seat-pills" id="seatPills">
+              <button class="seat-pill" data-max="2">2</button>
+              <button class="seat-pill" data-max="3">3</button>
+              <button class="seat-pill active" data-max="4">4</button>
+              <button class="seat-pill" data-max="5">5</button>
+              <button class="seat-pill" data-max="6">6</button>
+            </div>
+          </div>
+          <button class="btn btn-gold btn-full" id="createRoomBtn">Create Multiplayer Table</button>
+        </div>
+
+        <!-- Card 3: Join Friend -->
+        <div class="mode-card">
+          <div>
+            <div class="mode-icon">🔑</div>
+            <h3>Join a Friend's Table</h3>
+            <p>Already have a 6-character room code? Enter it below to take an open seat and bet live alongside your friends.</p>
+            <div class="field" style="margin-bottom: 14px;">
+              <input id="roomCodeInput" type="text" maxlength="6" placeholder="ENTER CODE (E.G. A7K9P2)"
+                style="text-transform:uppercase; text-align:center; letter-spacing:3px; font-weight:800;" />
+            </div>
+          </div>
+          <button class="btn btn-outline btn-full" id="joinRoomBtn">Join Table</button>
+        </div>
+      </div>
+
+      <!-- Payout Reference Strip -->
+      <div class="payouts-strip">
+        <div class="payout-item"><span>PLAYER WIN</span><strong>1 : 1</strong></div>
+        <div class="payout-item"><span>BANKER WIN</span><strong>0.95 : 1 (5% comm.)</strong></div>
+        <div class="payout-item"><span>TIE GAME</span><strong>8 : 1 (Main bets push)</strong></div>
+        <div class="payout-item"><span>PLAYER / BANKER PAIR</span><strong>11 : 1</strong></div>
+      </div>
     </div>
-  </main>
+  </section>
+
+  <!-- ================= 3. GAME TABLE SCREEN ================= -->
+  <section id="gameScreen" class="hidden">
+    <header class="topbar">
+      <div class="top-left">
+        <button class="btn-ghost" id="leaveTableBtn">← Home</button>
+        <div class="room-pill" id="roomCodePill">
+          ROOM <code id="roomCodeDisplay">------</code>
+          <button class="btn-ghost" id="copyCodeBtn" style="padding:3px 8px;">Copy</button>
+        </div>
+        <span class="cap-pill" id="capDisplay">1 / 4 Seated</span>
+      </div>
+      <div class="top-actions">
+        <span style="font-size:12px; color:var(--muted);">Shoe: <b id="shoeCount" style="color:#fff;">416</b></span>
+        <button class="btn-ghost hidden" id="refillBtn">+10,000 Refill</button>
+        <button class="btn-ghost" id="muteBtn">Sound: ON</button>
+      </div>
+    </header>
+
+    <!-- Dynamic 1 to 6 Player Seats -->
+    <section class="seats-bar" id="seatsBar"></section>
+
+    <main class="table-wrap">
+      <div class="hands-area">
+        <div class="hand-box">
+          <div class="hand-header">PLAYER <span class="score-pill" id="pScore">-</span></div>
+          <div class="cards-row" id="pCards"></div>
+        </div>
+        <div class="hand-box">
+          <div class="hand-header">BANKER <span class="score-pill" id="bScore">-</span></div>
+          <div class="cards-row" id="bCards"></div>
+        </div>
+        <div class="banner hidden" id="resultBanner">
+          <h2 id="bannerTitle">BANKER WINS</h2>
+          <p id="bannerSub">+500 pts</p>
+        </div>
+      </div>
+
+      <div class="bet-grid">
+        <div class="spot" data-spot="pPair">
+          <div><div class="spot-title">P PAIR</div><div class="spot-odds">11 : 1</div></div>
+          <div class="spot-chips" id="chips-pPair"></div>
+        </div>
+        <div class="spot" data-spot="player">
+          <div><div class="spot-title" style="color:#60a5fa;">PLAYER</div><div class="spot-odds">1 : 1</div></div>
+          <div class="spot-chips" id="chips-player"></div>
+        </div>
+        <div class="spot" data-spot="tie">
+          <div><div class="spot-title" style="color:#4ade80;">TIE</div><div class="spot-odds">8 : 1</div></div>
+          <div class="spot-chips" id="chips-tie"></div>
+        </div>
+        <div class="spot" data-spot="banker">
+          <div><div class="spot-title" style="color:#f87171;">BANKER</div><div class="spot-odds">0.95 : 1</div></div>
+          <div class="spot-chips" id="chips-banker"></div>
+        </div>
+        <div class="spot" data-spot="bPair">
+          <div><div class="spot-title">B PAIR</div><div class="spot-odds">11 : 1</div></div>
+          <div class="spot-chips" id="chips-bPair"></div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="chips-rack">
+          <button class="chip-btn c10" data-val="10">10</button>
+          <button class="chip-btn c50" data-val="50">50</button>
+          <button class="chip-btn c100 active" data-val="100">100</button>
+          <button class="chip-btn c500" data-val="500">500</button>
+          <button class="chip-btn c1000" data-val="1000">1K</button>
+        </div>
+        <div class="action-btns">
+          <button class="sec-btn" id="rebetBtn">Rebet (R)</button>
+          <button class="sec-btn" id="clearBtn">Clear (C)</button>
+          <button class="deal-btn" id="readyBtn">READY / DEAL (Enter)</button>
+        </div>
+      </div>
+
+      <div class="roadmap">
+        <span class="roadmap-label">HISTORY:</span>
+        <div class="beads" id="beads"></div>
+      </div>
+    </main>
+  </section>
 
   <div id="toast" class="toast hidden"></div>
 
@@ -414,19 +728,26 @@
     // PASTE YOUR SUPABASE PUBLISHABLE KEY BELOW
     // =========================================================
     const SUPABASE_URL = "https://ihnjdtxpjxcacxtnkvfd.supabase.co";
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cxnawhKS0myyUUe5V1_PWQ_lSDEbcqI";
+    const SUPABASE_PUBLISHABLE_KEY = "PASTE_YOUR_PUBLISHABLE_KEY_HERE";
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-    // State
+    const SEAT_COLORS = ['#f5c542', '#38bdf8', '#4ade80', '#fb7185', '#c084fc', '#fb923c'];
+
+    // App State
     let socket = null;
     let myUserId = null;
+    let myProfile = { username: 'Player', points: 0 };
+    let myAvatar = localStorage.getItem('baccarat_avatar') || '👑';
+    let selectedMaxPlayers = 4;
     let isSignUp = false;
     let selectedChip = 100;
     let currentRoom = null;
     let muted = false;
 
-    // --- Realistic Foley Audio Engine (Web Audio API) ---
+    const $ = (id) => document.getElementById(id);
+
+    // --- Realistic Foley Audio Engine ---
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let actx = null;
     function getAudio() {
@@ -465,22 +786,62 @@
       for (let i = 0; i < 5; i++) setTimeout(playChipSound, i * 70);
     }
 
-    // --- Helper UI ---
-    const $ = (id) => document.getElementById(id);
     function showToast(msg) {
       $('toast').textContent = msg;
       $('toast').classList.remove('hidden');
       setTimeout(() => $('toast').classList.add('hidden'), 2800);
     }
 
+    function showScreen(name) {
+      $('authScreen').classList.toggle('hidden', name !== 'auth');
+      $('homeScreen').classList.toggle('hidden', name !== 'home');
+      $('gameScreen').classList.toggle('hidden', name !== 'game');
+    }
+
+    function updateHomeProfileUI() {
+      $('navUsername').textContent = myProfile.username;
+      $('heroUsername').textContent = `Welcome, ${myProfile.username}`;
+      $('navPoints').textContent = myProfile.points.toLocaleString();
+      $('heroPoints').textContent = myProfile.points.toLocaleString();
+      $('navAvatar').textContent = myAvatar;
+      $('heroAvatar').textContent = myAvatar;
+      $('homeRefillBtn').classList.toggle('hidden', myProfile.points > 0);
+
+      document.querySelectorAll('.avatar-opt').forEach((btn) => {
+        btn.classList.toggle('selected', btn.dataset.av === myAvatar);
+      });
+    }
+
+    // --- Avatar Picker ---
+    document.querySelectorAll('.avatar-opt').forEach((btn) => {
+      btn.onclick = () => {
+        myAvatar = btn.dataset.av;
+        localStorage.setItem('baccarat_avatar', myAvatar);
+        updateHomeProfileUI();
+        if (socket) socket.emit('set_avatar', myAvatar);
+        playChipSound();
+      };
+    });
+
+    // --- Seat Count Selector (2 to 6) ---
+    document.querySelectorAll('.seat-pill').forEach((pill) => {
+      pill.onclick = () => {
+        document.querySelectorAll('.seat-pill').forEach((p) => p.classList.remove('active'));
+        pill.classList.add('active');
+        selectedMaxPlayers = parseInt(pill.dataset.max, 10);
+        $('selectedSeatsText').textContent = `${selectedMaxPlayers} Players`;
+      };
+    });
+
     // --- Auth Logic ---
     $('switchAuthMode').onclick = () => {
       isSignUp = !isSignUp;
       $('userField').classList.toggle('hidden', !isSignUp);
+      $('authHeading').textContent = isSignUp ? 'Create Account' : 'Welcome Back';
       $('authSubmitBtn').textContent = isSignUp ? 'Create Account (+10,000 pts)' : 'Log In';
-      $('authSub').textContent = isSignUp ? 'Create your free account' : 'Sign in to join the co-op table';
-      $('switchPrompt').textContent = isSignUp ? 'Already have an account?' : "Don't have an account?";
-      $('switchAuthMode').textContent = isSignUp ? 'Log In' : 'Sign Up (Get 10,000 pts)';
+      $('authSub').textContent = isSignUp ? 'Claim your 10,000 free starting points' : 'Sign in to enter the lounge';
+      $('switchPrompt').textContent = isSignUp ? 'Already have an account?' : 'New here?';
+      $('switchAuthMode').textContent = isSignUp ? 'Log In' : 'Create Free Account (+10,000 pts)';
       $('authErr').textContent = '';
     };
 
@@ -496,10 +857,8 @@
       }
 
       if (isSignUp) {
-        if (!username) { $('authErr').textContent = 'Please choose a username.'; return; }
-        const { error } = await sb.auth.signUp({
-          email, password, options: { data: { username } }
-        });
+        if (!username) { $('authErr').textContent = 'Please choose a player name.'; return; }
+        const { error } = await sb.auth.signUp({ email, password, options: { data: { username } } });
         if (error) { $('authErr').textContent = error.message; return; }
       } else {
         const { error } = await sb.auth.signInWithPassword({ email, password });
@@ -511,48 +870,68 @@
     async function initSession() {
       const { data: { session } } = await sb.auth.getSession();
       if (!session) {
-        $('authOverlay').classList.remove('hidden');
-        $('lobbyOverlay').classList.add('hidden');
+        showScreen('auth');
         return;
       }
 
       myUserId = session.user.id;
-      const { data: prof } = await sb.from('profiles').select('username, points').eq('id', myUserId).single();
-      $('lobbyUser').textContent = prof
-        ? `Signed in as ${prof.username} (${prof.points.toLocaleString()} pts)`
-        : `Signed in as ${session.user.email}`;
-
-      $('authOverlay').classList.add('hidden');
-      $('lobbyOverlay').classList.remove('hidden');
+      showScreen('home');
+      updateHomeProfileUI();
 
       if (!socket) connectSocket(session.access_token);
     }
 
-    async function logout() {
+    $('logoutHomeBtn').onclick = async () => {
       if (socket) { socket.disconnect(); socket = null; }
       await sb.auth.signOut();
       location.reload();
-    }
-    $('logoutBtn').onclick = logout;
-    $('logoutLobbyBtn').onclick = logout;
+    };
 
     // --- Socket.IO Connection ---
     function connectSocket(token) {
       socket = io({ auth: { token } });
 
+      socket.on('connect', () => {
+        socket.emit('set_avatar', myAvatar);
+      });
+
+      socket.on('profile_sync', (prof) => {
+        myProfile = prof;
+        updateHomeProfileUI();
+      });
+
       socket.on('connect_error', (err) => {
-        $('lobbyErr').textContent = 'Connection error: ' + err.message;
+        $('homeErr').textContent = 'Connection error: ' + err.message;
       });
 
       socket.on('error_msg', (msg) => {
-        $('lobbyErr').textContent = msg;
+        $('homeErr').textContent = msg;
         showToast(msg);
       });
 
-      socket.on('joined_room', ({ code }) => {
-        $('roomCodeDisplay').textContent = code;
-        $('lobbyOverlay').classList.add('hidden');
-        $('lobbyErr').textContent = '';
+      socket.on('joined_room', ({ code, mode }) => {
+        $('homeErr').textContent = '';
+        $('pCards').innerHTML = '';
+        $('bCards').innerHTML = '';
+        $('pScore').textContent = '-';
+        $('bScore').textContent = '-';
+        $('beads').innerHTML = '';
+        $('resultBanner').classList.add('hidden');
+
+        if (mode === 'solo') {
+          $('roomCodePill').classList.add('hidden');
+        } else {
+          $('roomCodePill').classList.remove('hidden');
+          $('roomCodeDisplay').textContent = code;
+        }
+        showScreen('game');
+      });
+
+      socket.on('left_room', ({ points }) => {
+        currentRoom = null;
+        if (typeof points === 'number') myProfile.points = points;
+        updateHomeProfileUI();
+        showScreen('home');
       });
 
       socket.on('room_state', (state) => {
@@ -565,37 +944,57 @@
       });
     }
 
-    // Lobby buttons
-    $('createRoomBtn').onclick = () => socket && socket.emit('create_room');
+    // --- Home Dashboard Buttons ---
+    $('playSoloBtn').onclick = () => {
+      socket && socket.emit('create_room', { mode: 'solo', maxPlayers: 1, avatar: myAvatar });
+    };
+    $('createRoomBtn').onclick = () => {
+      socket && socket.emit('create_room', { mode: 'multi', maxPlayers: selectedMaxPlayers, avatar: myAvatar });
+    };
     $('joinRoomBtn').onclick = () => {
       const code = $('roomCodeInput').value.trim().toUpperCase();
-      if (!code) { $('lobbyErr').textContent = 'Enter a room code first.'; return; }
-      socket && socket.emit('join_room', code);
+      if (!code) { $('homeErr').textContent = 'Enter a 6-letter room code first.'; return; }
+      socket && socket.emit('join_room', { code, avatar: myAvatar });
     };
+    $('homeRefillBtn').onclick = () => socket && socket.emit('refill_points');
+    $('leaveTableBtn').onclick = () => socket && socket.emit('leave_room');
     $('copyCodeBtn').onclick = () => {
       navigator.clipboard.writeText($('roomCodeDisplay').textContent);
       showToast('Room code copied!');
     };
 
-    // --- Render Room State ---
+    // --- Render Dynamic Multi-Player Table ---
     function renderRoomState(state) {
       $('shoeCount').textContent = state.cardsLeft;
+      $('capDisplay').textContent = state.mode === 'solo'
+        ? 'SOLO VIP TABLE'
+        : `${state.players.length} / ${state.maxPlayers} Seated`;
 
-      // Render 2 seats
-      for (let i = 0; i < 2; i++) {
-        const p = state.players[i];
-        const nameEl = $(`seat${i}Name`);
-        const ptsEl = $(`seat${i}Pts`);
-        const badgeEl = $(`seat${i}Badge`);
+      // Render dynamic seats (1 up to maxPlayers)
+      const seatsBar = $('seatsBar');
+      seatsBar.innerHTML = '';
+
+      for (let i = 0; i < state.maxPlayers; i++) {
+        const p = state.players.find((pl) => pl.seatIndex === i);
+        const color = SEAT_COLORS[i % SEAT_COLORS.length];
+        const card = document.createElement('div');
+        card.className = 'seat-card' + (p ? '' : ' empty');
+        card.style.borderLeftColor = p ? color : '#334155';
 
         if (p) {
           const isMe = p.id === myUserId;
-          nameEl.textContent = p.username + (isMe ? ' (You)' : '');
-          ptsEl.textContent = p.points.toLocaleString() + ' pts';
-          badgeEl.textContent = state.phase === 'DEALING' ? 'DEALING' : (p.ready ? 'READY ✓' : 'BETTING');
-          badgeEl.className = 'badge' + (p.ready ? ' ready' : '');
+          const statusText = state.phase === 'DEALING' ? 'DEALING' : (p.ready ? 'READY ✓' : 'BETTING');
+          card.innerHTML = `
+            <div class="seat-avatar" style="border-color:${color};">${p.avatar || '👑'}</div>
+            <div class="seat-info">
+              <div class="seat-name">${p.username}${isMe ? ' (You)' : ''}</div>
+              <div class="seat-pts">${p.points.toLocaleString()} pts</div>
+            </div>
+            <span class="badge ${p.ready ? 'ready' : ''}">${statusText}</span>
+          `;
 
           if (isMe) {
+            myProfile.points = p.points;
             $('refillBtn').classList.toggle('hidden', p.points > 0);
             const btn = $('readyBtn');
             if (state.phase === 'DEALING') {
@@ -603,31 +1002,37 @@
               btn.textContent = 'DEALING...';
             } else if (p.ready) {
               btn.disabled = true;
-              btn.textContent = 'WAITING FOR PARTNER...';
+              btn.textContent = state.mode === 'solo' ? 'DEALING...' : 'WAITING FOR PLAYERS...';
             } else {
               btn.disabled = false;
-              btn.textContent = 'READY / DEAL (Enter)';
+              btn.textContent = state.mode === 'solo' ? 'DEAL (Enter)' : 'READY / DEAL (Enter)';
             }
           }
         } else {
-          nameEl.textContent = `Waiting for Player ${i + 1}...`;
-          ptsEl.textContent = '—';
-          badgeEl.textContent = 'OPEN SEAT';
-          badgeEl.className = 'badge';
+          card.innerHTML = `
+            <div class="seat-avatar">➕</div>
+            <div class="seat-info">
+              <div class="seat-name" style="color:var(--muted);">Seat ${i + 1}</div>
+              <div class="seat-pts" style="color:var(--muted); font-size:12px;">Open Seat</div>
+            </div>
+          `;
         }
+        seatsBar.appendChild(card);
       }
 
-      // Render both players' chips on every betting spot
+      // Render color-coded chips for all seated players
       const spots = ['pPair', 'player', 'tie', 'banker', 'bPair'];
       spots.forEach((spot) => {
         const container = $(`chips-${spot}`);
         container.innerHTML = '';
-        state.players.forEach((p, idx) => {
+        state.players.forEach((p) => {
           const amt = p.bets && p.bets[spot];
           if (amt > 0) {
+            const color = SEAT_COLORS[p.seatIndex % SEAT_COLORS.length];
             const tag = document.createElement('span');
-            tag.className = `chip-tag p${idx + 1}`;
-            tag.textContent = `${p.username.slice(0, 6)}: ${amt}`;
+            tag.className = 'chip-tag';
+            tag.style.background = color;
+            tag.textContent = `${p.avatar || ''} ${p.username.slice(0, 6)}: ${amt}`;
             container.appendChild(tag);
           }
         });
@@ -655,9 +1060,8 @@
       $('pScore').textContent = '0';
       $('bScore').textContent = '0';
       $('resultBanner').classList.add('hidden');
-      document.querySelectorAll('.spot').forEach(el => el.classList.remove('win-glow'));
+      document.querySelectorAll('.spot').forEach((el) => el.classList.remove('win-glow'));
 
-      // Build dealing sequence: P1, B1, P2, B2, optional P3, optional B3
       const steps = [
         { side: 'p', card: hand.playerCards[0], third: false },
         { side: 'b', card: hand.bankerCards[0], third: false },
@@ -680,10 +1084,9 @@
             bSum = (bSum + cardVal(step.card.rank)) % 10;
             $('bScore').textContent = bSum;
           }
-        }, idx * 520);
+        }, idx * 480);
       });
 
-      // Show outcome banner after cards finish
       setTimeout(() => {
         const winSpot = document.querySelector(`.spot[data-spot="${hand.outcome}"]`);
         if (winSpot) winSpot.classList.add('win-glow');
@@ -707,18 +1110,17 @@
 
         $('resultBanner').classList.remove('hidden');
 
-        // Add bead to roadmap
         const bead = document.createElement('div');
         bead.className = `bead ${hand.outcome}`;
         bead.textContent = hand.outcome[0].toUpperCase();
         $('beads').appendChild(bead);
-      }, steps.length * 520 + 250);
+      }, steps.length * 480 + 250);
     }
 
-    // --- Betting & Controls ---
+    // --- Table Controls ---
     document.querySelectorAll('.chip-btn').forEach((btn) => {
       btn.onclick = () => {
-        document.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.chip-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         selectedChip = parseInt(btn.dataset.val, 10);
         playChipSound();
@@ -733,6 +1135,7 @@
       };
     });
 
+    $('rebetBtn').onclick = () => { playChipSound(); socket && socket.emit('rebet'); };
     $('clearBtn').onclick = () => socket && socket.emit('clear_bets');
     $('readyBtn').onclick = () => socket && socket.emit('player_ready');
     $('refillBtn').onclick = () => socket && socket.emit('refill_points');
@@ -744,18 +1147,19 @@
     // --- Keyboard Shortcuts ---
     window.addEventListener('keydown', (e) => {
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
-      if (!$('authOverlay').classList.contains('hidden') || !$('lobbyOverlay').classList.contains('hidden')) return;
+      if ($('gameScreen').classList.contains('hidden')) return;
 
       if (e.code === 'Enter' || e.code === 'Space') {
         e.preventDefault();
         if (!$('readyBtn').disabled) $('readyBtn').click();
+      } else if (e.key === 'r' || e.key === 'R') {
+        $('rebetBtn').click();
       } else if (e.key === 'c' || e.key === 'C') {
         $('clearBtn').click();
       } else if (e.key === 'm' || e.key === 'M') {
         $('muteBtn').click();
       } else if (['1', '2', '3', '4', '5'].includes(e.key)) {
-        const chips = document.querySelectorAll('.chip-btn');
-        chips[parseInt(e.key, 10) - 1]?.click();
+        document.querySelectorAll('.chip-btn')[parseInt(e.key, 10) - 1]?.click();
       }
     });
 
