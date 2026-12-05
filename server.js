@@ -18,6 +18,81 @@ app.use(express.static('public'));
 
 const rooms = new Map();
 
+// Build bankroll history curve & stats directly from point_ledger
+async function fetchHistory(userId, currentPoints) {
+  const { data: rows, error } = await supabase
+    .from('point_ledger')
+    .select('id, delta, reason, created_at')
+    .eq('user_id', userId)
+    .order('id', { ascending: false })
+    .limit(60);
+
+  if (error || !rows || rows.length === 0) {
+    return {
+      curve: [{ id: 0, balance: currentPoints, delta: 0, reason: 'start', created_at: new Date().toISOString() }],
+      ledger: [],
+      stats: { peak: currentPoints, totalWagered: 0, totalWon: 0, netGame: 0 }
+    };
+  }
+
+  let running = currentPoints;
+  const pointsRev = [];
+  for (const r of rows) {
+    pointsRev.push({
+      id: r.id,
+      balance: running,
+      delta: r.delta,
+      reason: r.reason,
+      created_at: r.created_at
+    });
+    running -= r.delta;
+  }
+
+  // Starting point right before the oldest fetched transaction
+  pointsRev.push({
+    id: 0,
+    balance: Math.max(0, running),
+    delta: 0,
+    reason: 'start',
+    created_at: rows[rows.length - 1].created_at
+  });
+
+  const curve = pointsRev.reverse();
+
+  let peak = currentPoints;
+  let totalWagered = 0;
+  let totalWon = 0;
+
+  for (const pt of curve) {
+    if (pt.balance > peak) peak = pt.balance;
+  }
+  for (const r of rows) {
+    if (r.reason.startsWith('bet_') || r.reason === 'rebet') totalWagered += Math.abs(r.delta);
+    if (r.reason === 'payout') totalWon += r.delta;
+  }
+
+  return {
+    curve,
+    ledger: rows.slice(0, 25),
+    stats: {
+      peak,
+      totalWagered,
+      totalWon,
+      netGame: totalWon - totalWagered
+    }
+  };
+}
+
+async function emitProfileAndHistory(socket) {
+  const history = await fetchHistory(socket.user.id, socket.user.points);
+  socket.emit('profile_sync', {
+    id: socket.user.id,
+    username: socket.user.username,
+    points: socket.user.points,
+    history
+  });
+}
+
 // Verify Supabase login token and load/create profile
 io.use(async (socket, next) => {
   const token = socket.handshake.auth.token;
@@ -61,22 +136,49 @@ io.use(async (socket, next) => {
   next();
 });
 
-io.on('connection', (socket) => {
-  // Send fresh profile to Home Dashboard on connect
-  socket.emit('profile_sync', {
-    id: socket.user.id,
-    username: socket.user.username,
-    points: socket.user.points
-  });
+io.on('connection', async (socket) => {
+  await emitProfileAndHistory(socket);
 
-  // Update chosen avatar icon
   socket.on('set_avatar', (avatar) => {
     if (typeof avatar === 'string' && avatar.length <= 4) {
       socket.user.avatar = avatar;
     }
   });
 
-  // Create Solo (1 player) or Multiplayer (2 to 6 players) room
+  // Home screen +10k / -10k manual bankroll control
+  socket.on('manual_adjust', async ({ delta }) => {
+    if (delta !== 10000 && delta !== -10000) return;
+    if (socket.roomCode) {
+      return socket.emit('error_msg', 'Return to the Home Dashboard to adjust funds.');
+    }
+
+    const { data: prof } = await supabase
+      .from('profiles')
+      .select('points')
+      .eq('id', socket.user.id)
+      .single();
+
+    const current = prof ? prof.points : socket.user.points;
+    let actualDelta = delta;
+
+    if (actualDelta < 0) {
+      if (current <= 0) return socket.emit('error_msg', 'Bankroll is already at 0 pts.');
+      actualDelta = -Math.min(10000, current);
+    }
+
+    const reason = actualDelta > 0 ? 'manual_add_10k' : 'manual_sub_10k';
+    const { data: newBalance, error } = await supabase.rpc('adjust_points', {
+      p_user_id: socket.user.id,
+      p_delta: actualDelta,
+      p_reason: reason
+    });
+
+    if (error) return socket.emit('error_msg', 'Could not update bankroll.');
+
+    socket.user.points = newBalance;
+    await emitProfileAndHistory(socket);
+  });
+
   socket.on('create_room', async (options = {}) => {
     await leaveCurrentRoom(socket);
 
@@ -107,7 +209,8 @@ io.on('connection', (socket) => {
 
   socket.on('leave_room', async () => {
     await leaveCurrentRoom(socket);
-    socket.emit('left_room', { points: socket.user.points });
+    await emitProfileAndHistory(socket);
+    socket.emit('left_room');
   });
 
   socket.on('place_bet', async ({ spot, amount }) => {
@@ -125,7 +228,7 @@ io.on('connection', (socket) => {
       p_reason: `bet_${spot}`
     });
 
-    if (error) return socket.emit('error_msg', 'Not enough points for that bet');
+    if (error) return socket.emit('error_msg', 'Not enough points for that chip');
 
     p.points = newBalance;
     socket.user.points = newBalance;
@@ -180,11 +283,10 @@ io.on('connection', (socket) => {
   });
 
   socket.on('refill_points', async () => {
-    // Allow refill from either Home Dashboard or inside a room when at 0 points
     const room = socket.roomCode ? rooms.get(socket.roomCode) : null;
     const p = room ? room.players.get(socket.id) : null;
     const currentPts = p ? p.points : socket.user.points;
-    if (currentPts > 0) return;
+    if (currentPts >= 10) return;
 
     const { data: newBalance } = await supabase.rpc('adjust_points', {
       p_user_id: socket.user.id,
@@ -197,11 +299,7 @@ io.on('connection', (socket) => {
       p.points = newBalance;
       broadcastRoomState(room);
     }
-    socket.emit('profile_sync', {
-      id: socket.user.id,
-      username: socket.user.username,
-      points: newBalance
-    });
+    await emitProfileAndHistory(socket);
   });
 
   socket.on('player_ready', async () => {
@@ -231,7 +329,6 @@ function joinRoom(socket, code) {
     return socket.emit('error_msg', `Table is full (${room.maxPlayers}/${room.maxPlayers} players).`);
   }
 
-  // Assign the lowest open seat index (0 to maxPlayers - 1)
   const takenSeats = new Set([...room.players.values()].map((pl) => pl.seatIndex));
   let seatIndex = 0;
   while (takenSeats.has(seatIndex)) seatIndex++;
@@ -263,7 +360,6 @@ async function leaveCurrentRoom(socket) {
   const room = rooms.get(socket.roomCode);
   if (room) {
     const p = room.players.get(socket.id);
-    // Refund any active un-dealt bets if leaving during BETTING phase
     if (p && room.phase === 'BETTING') {
       const refund = Object.values(p.bets).reduce((s, v) => s + v, 0);
       if (refund > 0) {
