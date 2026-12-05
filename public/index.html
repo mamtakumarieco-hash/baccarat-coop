@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Royal Co-op Baccarat</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    :root {
+      --felt-dark: #072619;
+      --felt-mid: #0d422d;
+      --gold: #d4af37;
+      --gold-bright: #f7df8b;
+      --p1: #f5c542;
+      --p2: #38bdf8;
+      --red: #d93838;
+      --blue: #2563eb;
+      --green: #16a34a;
+      --panel: rgba(8, 16, 13, 0.88);
+    }
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: #f4f4f0;
+      background: radial-gradient(circle at 50% 35%, var(--felt-mid), var(--felt-dark) 75%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Overlays (Login & Lobby) */
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(4, 12, 9, 0.88);
+      backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 100; padding: 16px;
+    }
+    .hidden { display: none !important; }
+    .modal-card {
+      width: 100%; max-width: 400px;
+      background: #0d1b15;
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.65);
+    }
+    .modal-card h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      color: var(--gold-bright);
+      text-align: center;
+      letter-spacing: 1px;
+    }
+    .modal-sub {
+      text-align: center; color: #9fb3aa; font-size: 13px; margin-bottom: 20px;
+    }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 12px; color: #b8c9c1; margin-bottom: 5px; }
+    .field input {
+      width: 100%; padding: 11px 12px; border-radius: 8px;
+      border: 1px solid #2b4539; background: #07120d; color: #fff;
+      font-size: 14px; outline: none; user-select: text;
+    }
+    .field input:focus { border-color: var(--gold); }
+    .btn {
+      width: 100%; padding: 11px 16px; border-radius: 8px; border: none;
+      font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.15s;
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #c99d28, #f3d576);
+      color: #1a1302;
+    }
+    .btn-gold:hover { filter: brightness(1.08); }
+    .btn-outline {
+      background: transparent; color: var(--gold-bright);
+      border: 1px solid rgba(212,175,55,0.5);
+    }
+    .btn-outline:hover { background: rgba(212,175,55,0.12); }
+    .switch-link {
+      text-align: center; margin-top: 14px; font-size: 13px; color: #9fb3aa;
+    }
+    .switch-link a { color: var(--gold-bright); cursor: pointer; text-decoration: underline; }
+    .err-text { color: #f87171; font-size: 13px; min-height: 18px; margin-bottom: 10px; text-align: center; }
+    .divider {
+      text-align: center; color: #6e857b; font-size: 12px; margin: 16px 0;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 20px; background: var(--panel);
+      border-bottom: 1px solid rgba(212,175,55,0.28);
+      gap: 12px; flex-wrap: wrap;
+    }
+    .brand { font-weight: 800; color: var(--gold-bright); letter-spacing: 1.5px; font-size: 15px; }
+    .room-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(212,175,55,0.14); border: 1px solid rgba(212,175,55,0.45);
+      padding: 5px 12px; border-radius: 999px; font-size: 13px;
+    }
+    .room-pill code { font-size: 15px; font-weight: 800; color: var(--gold-bright); letter-spacing: 2px; }
+    .top-actions { display: flex; gap: 8px; align-items: center; }
+    .mini-btn {
+      background: #13281f; color: #e2ede8; border: 1px solid #2b4d3f;
+      padding: 6px 11px; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 600;
+    }
+    .mini-btn:hover { border-color: var(--gold); }
+
+    /* Players Bar */
+    .seats {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+      max-width: 920px; width: 100%; margin: 12px auto 0; padding: 0 16px;
+    }
+    .seat {
+      background: rgba(6, 18, 13, 0.78);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px; padding: 10px 14px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .seat.p1 { border-left: 4px solid var(--p1); }
+    .seat.p2 { border-left: 4px solid var(--p2); }
+    .seat-name { font-weight: 700; font-size: 14px; }
+    .seat-pts { color: var(--gold-bright); font-weight: 800; font-size: 16px; }
+    .badge {
+      font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+      background: rgba(255,255,255,0.1); color: #cbd5e1;
+    }
+    .badge.ready { background: #16a34a; color: #fff; }
+
+    /* Main Table */
+    .table-wrap {
+      flex: 1; max-width: 960px; width: 100%; margin: 12px auto; padding: 0 16px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .hands-area {
+      position: relative;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+      background: rgba(4, 24, 15, 0.55);
+      border: 1px solid rgba(212,175,55,0.28);
+      border-radius: 18px; padding: 18px; min-height: 195px;
+    }
+    .hand-box { display: flex; flex-direction: column; align-items: center; }
+    .hand-header {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+      font-size: 13px; font-weight: 800; letter-spacing: 1.5px; color: #c7d9d0;
+    }
+    .score-pill {
+      background: #0a1712; border: 1px solid var(--gold);
+      color: var(--gold-bright); padding: 2px 10px; border-radius: 999px; font-size: 15px;
+    }
+    .cards-row {
+      display: flex; gap: 10px; align-items: center; justify-content: center; min-height: 112px;
+    }
+    .card {
+      width: 74px; height: 106px; border-radius: 8px;
+      background: #fff; color: #111;
+      border: 1px solid #d4d4d8;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.45);
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 6px 8px; font-weight: 800;
+      animation: dealIn 0.28s ease-out;
+    }
+    .card.red { color: #cc1f2f; }
+    .card.third { transform: rotate(90deg); margin-left: 14px; }
+    .card .corner { font-size: 15px; line-height: 1; }
+    .card .center { font-size: 28px; text-align: center; }
+    @keyframes dealIn {
+      from { opacity: 0; transform: translateY(-28px) scale(0.9); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .banner {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      background: rgba(8, 18, 13, 0.94);
+      border: 2px solid var(--gold);
+      padding: 10px 26px; border-radius: 12px;
+      text-align: center; box-shadow: 0 10px 35px rgba(0,0,0,0.75);
+      pointer-events: none; z-index: 10;
+    }
+    .banner h2 { margin: 0; font-size: 20px; color: var(--gold-bright); letter-spacing: 1px; }
+    .banner p { margin: 4px 0 0; font-size: 13px; color: #d1fae5; }
+
+    /* Betting Grid */
+    .bet-grid {
+      display: grid; grid-template-columns: 1fr 1.3fr 1fr 1.3fr 1fr; gap: 10px;
+    }
+    .spot {
+      background: rgba(8, 36, 24, 0.72);
+      border: 2px solid rgba(212,175,55,0.35);
+      border-radius: 14px; padding: 14px 8px;
+      text-align: center; cursor: pointer; transition: 0.15s;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      min-height: 112px;
+    }
+    .spot:hover { border-color: var(--gold-bright); background: rgba(16, 62, 43, 0.85); transform: translateY(-2px); }
+    .spot.win-glow { border-color: #4ade80; box-shadow: 0 0 22px rgba(74, 222, 128, 0.5); }
+    .spot-title { font-weight: 800; font-size: 15px; letter-spacing: 1px; }
+    .spot-odds { font-size: 11px; color: #9fb3aa; margin-top: 2px; }
+    .spot-chips { display: flex; gap: 6px; margin-top: 10px; min-height: 28px; flex-wrap: wrap; justify-content: center; }
+    .chip-tag {
+      font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+      color: #0b110e; box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+    .chip-tag.p1 { background: var(--p1); }
+    .chip-tag.p2 { background: var(--p2); }
+
+    /* Controls & Chips */
+    .controls {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+      gap: 12px; background: var(--panel);
+      border: 1px solid rgba(212,175,55,0.28);
+      border-radius: 14px; padding: 12px 16px;
+    }
+    .chips-rack { display: flex; gap: 8px; align-items: center; }
+    .chip-btn {
+      width: 48px; height: 48px; border-radius: 50%;
+      border: 3px dashed rgba(255,255,255,0.7);
+      font-weight: 800; font-size: 12px; color: #fff; cursor: pointer;
+      transition: 0.15s; box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+    }
+    .chip-btn.active { transform: translateY(-5px) scale(1.08); box-shadow: 0 0 0 3px var(--gold-bright); }
+    .c10 { background: #2563eb; }
+    .c50 { background: #dc2626; }
+    .c100 { background: #16a34a; }
+    .c500 { background: #7c3aed; }
+    .c1000 { background: #b45309; }
+
+    .action-btns { display: flex; gap: 10px; align-items: center; }
+    .deal-btn {
+      padding: 12px 24px; border-radius: 10px; border: none;
+      background: linear-gradient(135deg, #c99d28, #f3d576);
+      color: #1a1302; font-weight: 900; font-size: 14px; cursor: pointer;
+    }
+    .deal-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .clear-btn {
+      padding: 12px 16px; border-radius: 10px; border: 1px solid #475569;
+      background: #14221c; color: #e2e8f0; font-weight: 700; cursor: pointer;
+    }
+
+    /* Bead Plate */
+    .roadmap {
+      background: rgba(6, 18, 13, 0.72);
+      border: 1px solid rgba(212,175,55,0.22);
+      border-radius: 12px; padding: 10px 14px;
+      display: flex; align-items: center; gap: 10px; overflow-x: auto;
+    }
+    .roadmap-label { font-size: 11px; color: #9fb3aa; font-weight: 700; white-space: nowrap; }
+    .beads { display: flex; gap: 6px; }
+    .bead {
+      width: 24px; height: 24px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 800; color: #fff; flex-shrink: 0;
+    }
+    .bead.player { background: var(--blue); }
+    .bead.banker { background: var(--red); }
+    .bead.tie { background: var(--green); }
+
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #991b1b; color: #fff; padding: 9px 18px; border-radius: 8px;
+      font-size: 13px; font-weight: 600; z-index: 200;
+    }
+    @media (max-width: 700px) {
+      .bet-grid { grid-template-columns: repeat(2, 1fr); }
+      .hands-area { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. LOGIN / SIGNUP OVERLAY -->
+  <div id="authOverlay" class="overlay">
+    <div class="modal-card">
+      <h1>ROYAL BACCARAT</h1>
+      <div class="modal-sub" id="authSub">Sign in to join the co-op table</div>
+      <div class="err-text" id="authErr"></div>
+
+      <div class="field hidden" id="userField">
+        <label>Username (shown on the table)</label>
+        <input id="authUsername" type="text" placeholder="e.g. AcePlayer" />
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input id="authEmail" type="email" placeholder="you@example.com" />
+      </div>
+      <div class="field">
+        <label>Password (min 6 characters)</label>
+        <input id="authPass" type="password" placeholder="••••••••" />
+      </div>
+      <button class="btn btn-gold" id="authSubmitBtn">Log In</button>
+      <div class="switch-link">
+        <span id="switchPrompt">Don't have an account?</span>
+        <a id="switchAuthMode">Sign Up (Get 10,000 pts)</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. ROOM LOBBY OVERLAY -->
+  <div id="lobbyOverlay" class="overlay hidden">
+    <div class="modal-card">
+      <h1>CO-OP LOBBY</h1>
+      <div class="modal-sub" id="lobbyUser">Signed in</div>
+      <div class="err-text" id="lobbyErr"></div>
+
+      <button class="btn btn-gold" id="createRoomBtn">Create New 2-Player Table</button>
+      <div class="divider">— OR JOIN A FRIEND —</div>
+      <div class="field">
+        <input id="roomCodeInput" type="text" maxlength="6" placeholder="Enter 6-letter Room Code" style="text-transform:uppercase; text-align:center; letter-spacing:3px; font-weight:700;" />
+      </div>
+      <button class="btn btn-outline" id="joinRoomBtn">Join Table</button>
+      <div class="switch-link"><a id="logoutLobbyBtn">Sign Out</a></div>
+    </div>
+  </div>
+
+  <!-- 3. MAIN TABLE UI -->
+  <header class="topbar">
+    <div class="brand">ROYAL CO-OP BACCARAT</div>
+    <div class="room-pill">
+      ROOM <code id="roomCodeDisplay">------</code>
+      <button class="mini-btn" id="copyCodeBtn">Copy</button>
+    </div>
+    <div class="top-actions">
+      <span style="font-size:12px; color:#9fb3aa;">Shoe: <b id="shoeCount">416</b></span>
+      <button class="mini-btn hidden" id="refillBtn">+10,000 Free Refill</button>
+      <button class="mini-btn" id="muteBtn">Sound: ON</button>
+      <button class="mini-btn" id="logoutBtn">Logout</button>
+    </div>
+  </header>
+
+  <section class="seats">
+    <div class="seat p1" id="seat0">
+      <div>
+        <div class="seat-name" id="seat0Name">Waiting for Player 1...</div>
+        <div class="seat-pts" id="seat0Pts">—</div>
+      </div>
+      <span class="badge" id="seat0Badge">EMPTY</span>
+    </div>
+    <div class="seat p2" id="seat1">
+      <div>
+        <div class="seat-name" id="seat1Name">Waiting for Player 2...</div>
+        <div class="seat-pts" id="seat1Pts">—</div>
+      </div>
+      <span class="badge" id="seat1Badge">OPEN SEAT</span>
+    </div>
+  </section>
+
+  <main class="table-wrap">
+    <div class="hands-area">
+      <div class="hand-box">
+        <div class="hand-header">PLAYER <span class="score-pill" id="pScore">-</span></div>
+        <div class="cards-row" id="pCards"></div>
+      </div>
+      <div class="hand-box">
+        <div class="hand-header">BANKER <span class="score-pill" id="bScore">-</span></div>
+        <div class="cards-row" id="bCards"></div>
+      </div>
+      <div class="banner hidden" id="resultBanner">
+        <h2 id="bannerTitle">BANKER WINS</h2>
+        <p id="bannerSub">+500 pts</p>
+      </div>
+    </div>
+
+    <div class="bet-grid">
+      <div class="spot" data-spot="pPair">
+        <div><div class="spot-title">P PAIR</div><div class="spot-odds">11 : 1</div></div>
+        <div class="spot-chips" id="chips-pPair"></div>
+      </div>
+      <div class="spot" data-spot="player">
+        <div><div class="spot-title" style="color:#60a5fa;">PLAYER</div><div class="spot-odds">1 : 1</div></div>
+        <div class="spot-chips" id="chips-player"></div>
+      </div>
+      <div class="spot" data-spot="tie">
+        <div><div class="spot-title" style="color:#4ade80;">TIE</div><div class="spot-odds">8 : 1</div></div>
+        <div class="spot-chips" id="chips-tie"></div>
+      </div>
+      <div class="spot" data-spot="banker">
+        <div><div class="spot-title" style="color:#f87171;">BANKER</div><div class="spot-odds">0.95 : 1</div></div>
+        <div class="spot-chips" id="chips-banker"></div>
+      </div>
+      <div class="spot" data-spot="bPair">
+        <div><div class="spot-title">B PAIR</div><div class="spot-odds">11 : 1</div></div>
+        <div class="spot-chips" id="chips-bPair"></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="chips-rack">
+        <button class="chip-btn c10" data-val="10">10</button>
+        <button class="chip-btn c50" data-val="50">50</button>
+        <button class="chip-btn c100 active" data-val="100">100</button>
+        <button class="chip-btn c500" data-val="500">500</button>
+        <button class="chip-btn c1000" data-val="1000">1K</button>
+      </div>
+      <div class="action-btns">
+        <button class="clear-btn" id="clearBtn">Clear (C)</button>
+        <button class="deal-btn" id="readyBtn">READY / DEAL (Enter)</button>
+      </div>
+    </div>
+
+    <div class="roadmap">
+      <span class="roadmap-label">HISTORY:</span>
+      <div class="beads" id="beads"></div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    // =========================================================
+    // PASTE YOUR SUPABASE PUBLISHABLE KEY BELOW
+    // =========================================================
+    const SUPABASE_URL = "https://ihnjdtxpjxcacxtnkvfd.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cxnawhKS0myyUUe5V1_PWQ_lSDEbcqI";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    // State
+    let socket = null;
+    let myUserId = null;
+    let isSignUp = false;
+    let selectedChip = 100;
+    let currentRoom = null;
+    let muted = false;
+
+    // --- Realistic Foley Audio Engine (Web Audio API) ---
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let actx = null;
+    function getAudio() {
+      if (!actx) actx = new AudioCtx();
+      if (actx.state === 'suspended') actx.resume();
+      return actx;
+    }
+    function playChipSound() {
+      if (muted) return;
+      const ctx = getAudio(), now = ctx.currentTime;
+      [2600, 3900].forEach((freq, i) => {
+        const osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * 0.025);
+        g.gain.setValueAtTime(0.14, now + i * 0.025);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.025 + 0.05);
+        osc.connect(g).connect(ctx.destination);
+        osc.start(now + i * 0.025);
+        osc.stop(now + i * 0.025 + 0.055);
+      });
+    }
+    function playCardSound() {
+      if (muted) return;
+      const ctx = getAudio(), now = ctx.currentTime;
+      const buf = ctx.createBuffer(1, ctx.sampleRate * 0.08, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / 600);
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 1400;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.35, now);
+      src.connect(filter).connect(g).connect(ctx.destination);
+      src.start(now);
+    }
+    function playWinCascade() {
+      if (muted) return;
+      for (let i = 0; i < 5; i++) setTimeout(playChipSound, i * 70);
+    }
+
+    // --- Helper UI ---
+    const $ = (id) => document.getElementById(id);
+    function showToast(msg) {
+      $('toast').textContent = msg;
+      $('toast').classList.remove('hidden');
+      setTimeout(() => $('toast').classList.add('hidden'), 2800);
+    }
+
+    // --- Auth Logic ---
+    $('switchAuthMode').onclick = () => {
+      isSignUp = !isSignUp;
+      $('userField').classList.toggle('hidden', !isSignUp);
+      $('authSubmitBtn').textContent = isSignUp ? 'Create Account (+10,000 pts)' : 'Log In';
+      $('authSub').textContent = isSignUp ? 'Create your free account' : 'Sign in to join the co-op table';
+      $('switchPrompt').textContent = isSignUp ? 'Already have an account?' : "Don't have an account?";
+      $('switchAuthMode').textContent = isSignUp ? 'Log In' : 'Sign Up (Get 10,000 pts)';
+      $('authErr').textContent = '';
+    };
+
+    $('authSubmitBtn').onclick = async () => {
+      $('authErr').textContent = '';
+      const email = $('authEmail').value.trim();
+      const password = $('authPass').value;
+      const username = $('authUsername').value.trim();
+
+      if (!email || password.length < 6) {
+        $('authErr').textContent = 'Enter a valid email and 6+ character password.';
+        return;
+      }
+
+      if (isSignUp) {
+        if (!username) { $('authErr').textContent = 'Please choose a username.'; return; }
+        const { error } = await sb.auth.signUp({
+          email, password, options: { data: { username } }
+        });
+        if (error) { $('authErr').textContent = error.message; return; }
+      } else {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) { $('authErr').textContent = error.message; return; }
+      }
+      initSession();
+    };
+
+    async function initSession() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) {
+        $('authOverlay').classList.remove('hidden');
+        $('lobbyOverlay').classList.add('hidden');
+        return;
+      }
+
+      myUserId = session.user.id;
+      const { data: prof } = await sb.from('profiles').select('username, points').eq('id', myUserId).single();
+      $('lobbyUser').textContent = prof
+        ? `Signed in as ${prof.username} (${prof.points.toLocaleString()} pts)`
+        : `Signed in as ${session.user.email}`;
+
+      $('authOverlay').classList.add('hidden');
+      $('lobbyOverlay').classList.remove('hidden');
+
+      if (!socket) connectSocket(session.access_token);
+    }
+
+    async function logout() {
+      if (socket) { socket.disconnect(); socket = null; }
+      await sb.auth.signOut();
+      location.reload();
+    }
+    $('logoutBtn').onclick = logout;
+    $('logoutLobbyBtn').onclick = logout;
+
+    // --- Socket.IO Connection ---
+    function connectSocket(token) {
+      socket = io({ auth: { token } });
+
+      socket.on('connect_error', (err) => {
+        $('lobbyErr').textContent = 'Connection error: ' + err.message;
+      });
+
+      socket.on('error_msg', (msg) => {
+        $('lobbyErr').textContent = msg;
+        showToast(msg);
+      });
+
+      socket.on('joined_room', ({ code }) => {
+        $('roomCodeDisplay').textContent = code;
+        $('lobbyOverlay').classList.add('hidden');
+        $('lobbyErr').textContent = '';
+      });
+
+      socket.on('room_state', (state) => {
+        currentRoom = state;
+        renderRoomState(state);
+      });
+
+      socket.on('round_result', ({ hand, payouts }) => {
+        animateRound(hand, payouts);
+      });
+    }
+
+    // Lobby buttons
+    $('createRoomBtn').onclick = () => socket && socket.emit('create_room');
+    $('joinRoomBtn').onclick = () => {
+      const code = $('roomCodeInput').value.trim().toUpperCase();
+      if (!code) { $('lobbyErr').textContent = 'Enter a room code first.'; return; }
+      socket && socket.emit('join_room', code);
+    };
+    $('copyCodeBtn').onclick = () => {
+      navigator.clipboard.writeText($('roomCodeDisplay').textContent);
+      showToast('Room code copied!');
+    };
+
+    // --- Render Room State ---
+    function renderRoomState(state) {
+      $('shoeCount').textContent = state.cardsLeft;
+
+      // Render 2 seats
+      for (let i = 0; i < 2; i++) {
+        const p = state.players[i];
+        const nameEl = $(`seat${i}Name`);
+        const ptsEl = $(`seat${i}Pts`);
+        const badgeEl = $(`seat${i}Badge`);
+
+        if (p) {
+          const isMe = p.id === myUserId;
+          nameEl.textContent = p.username + (isMe ? ' (You)' : '');
+          ptsEl.textContent = p.points.toLocaleString() + ' pts';
+          badgeEl.textContent = state.phase === 'DEALING' ? 'DEALING' : (p.ready ? 'READY ✓' : 'BETTING');
+          badgeEl.className = 'badge' + (p.ready ? ' ready' : '');
+
+          if (isMe) {
+            $('refillBtn').classList.toggle('hidden', p.points > 0);
+            const btn = $('readyBtn');
+            if (state.phase === 'DEALING') {
+              btn.disabled = true;
+              btn.textContent = 'DEALING...';
+            } else if (p.ready) {
+              btn.disabled = true;
+              btn.textContent = 'WAITING FOR PARTNER...';
+            } else {
+              btn.disabled = false;
+              btn.textContent = 'READY / DEAL (Enter)';
+            }
+          }
+        } else {
+          nameEl.textContent = `Waiting for Player ${i + 1}...`;
+          ptsEl.textContent = '—';
+          badgeEl.textContent = 'OPEN SEAT';
+          badgeEl.className = 'badge';
+        }
+      }
+
+      // Render both players' chips on every betting spot
+      const spots = ['pPair', 'player', 'tie', 'banker', 'bPair'];
+      spots.forEach((spot) => {
+        const container = $(`chips-${spot}`);
+        container.innerHTML = '';
+        state.players.forEach((p, idx) => {
+          const amt = p.bets && p.bets[spot];
+          if (amt > 0) {
+            const tag = document.createElement('span');
+            tag.className = `chip-tag p${idx + 1}`;
+            tag.textContent = `${p.username.slice(0, 6)}: ${amt}`;
+            container.appendChild(tag);
+          }
+        });
+      });
+    }
+
+    // --- Card Dealing Animation ---
+    function makeCardEl(card, isThird) {
+      const div = document.createElement('div');
+      const isRed = card.suit === '♥' || card.suit === '♦';
+      div.className = 'card' + (isRed ? ' red' : '') + (isThird ? ' third' : '');
+      div.innerHTML = `<div class="corner">${card.rank}${card.suit}</div><div class="center">${card.suit}</div>`;
+      return div;
+    }
+
+    function cardVal(rank) {
+      if (rank === 'A') return 1;
+      if (['10', 'J', 'Q', 'K'].includes(rank)) return 0;
+      return parseInt(rank, 10);
+    }
+
+    function animateRound(hand, payouts) {
+      $('pCards').innerHTML = '';
+      $('bCards').innerHTML = '';
+      $('pScore').textContent = '0';
+      $('bScore').textContent = '0';
+      $('resultBanner').classList.add('hidden');
+      document.querySelectorAll('.spot').forEach(el => el.classList.remove('win-glow'));
+
+      // Build dealing sequence: P1, B1, P2, B2, optional P3, optional B3
+      const steps = [
+        { side: 'p', card: hand.playerCards[0], third: false },
+        { side: 'b', card: hand.bankerCards[0], third: false },
+        { side: 'p', card: hand.playerCards[1], third: false },
+        { side: 'b', card: hand.bankerCards[1], third: false },
+      ];
+      if (hand.playerCards[2]) steps.push({ side: 'p', card: hand.playerCards[2], third: true });
+      if (hand.bankerCards[2]) steps.push({ side: 'b', card: hand.bankerCards[2], third: true });
+
+      let pSum = 0, bSum = 0;
+      steps.forEach((step, idx) => {
+        setTimeout(() => {
+          playCardSound();
+          if (step.side === 'p') {
+            $('pCards').appendChild(makeCardEl(step.card, step.third));
+            pSum = (pSum + cardVal(step.card.rank)) % 10;
+            $('pScore').textContent = pSum;
+          } else {
+            $('bCards').appendChild(makeCardEl(step.card, step.third));
+            bSum = (bSum + cardVal(step.card.rank)) % 10;
+            $('bScore').textContent = bSum;
+          }
+        }, idx * 520);
+      });
+
+      // Show outcome banner after cards finish
+      setTimeout(() => {
+        const winSpot = document.querySelector(`.spot[data-spot="${hand.outcome}"]`);
+        if (winSpot) winSpot.classList.add('win-glow');
+
+        const titleMap = { player: 'PLAYER WINS', banker: 'BANKER WINS', tie: 'TIE GAME' };
+        $('bannerTitle').textContent = (hand.natural ? 'NATURAL • ' : '') + titleMap[hand.outcome];
+
+        const myRes = payouts[myUserId];
+        if (myRes && myRes.bet > 0) {
+          if (myRes.net > 0) {
+            $('bannerSub').textContent = `You won +${myRes.net.toLocaleString()} pts!`;
+            playWinCascade();
+          } else if (myRes.net === 0) {
+            $('bannerSub').textContent = 'Push — bet returned';
+          } else {
+            $('bannerSub').textContent = `You lost ${Math.abs(myRes.net).toLocaleString()} pts`;
+          }
+        } else {
+          $('bannerSub').textContent = 'No bet placed this round';
+        }
+
+        $('resultBanner').classList.remove('hidden');
+
+        // Add bead to roadmap
+        const bead = document.createElement('div');
+        bead.className = `bead ${hand.outcome}`;
+        bead.textContent = hand.outcome[0].toUpperCase();
+        $('beads').appendChild(bead);
+      }, steps.length * 520 + 250);
+    }
+
+    // --- Betting & Controls ---
+    document.querySelectorAll('.chip-btn').forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedChip = parseInt(btn.dataset.val, 10);
+        playChipSound();
+      };
+    });
+
+    document.querySelectorAll('.spot').forEach((spotEl) => {
+      spotEl.onclick = () => {
+        if (!socket || !currentRoom || currentRoom.phase !== 'BETTING') return;
+        playChipSound();
+        socket.emit('place_bet', { spot: spotEl.dataset.spot, amount: selectedChip });
+      };
+    });
+
+    $('clearBtn').onclick = () => socket && socket.emit('clear_bets');
+    $('readyBtn').onclick = () => socket && socket.emit('player_ready');
+    $('refillBtn').onclick = () => socket && socket.emit('refill_points');
+    $('muteBtn').onclick = () => {
+      muted = !muted;
+      $('muteBtn').textContent = muted ? 'Sound: OFF' : 'Sound: ON';
+    };
+
+    // --- Keyboard Shortcuts ---
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      if (!$('authOverlay').classList.contains('hidden') || !$('lobbyOverlay').classList.contains('hidden')) return;
+
+      if (e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault();
+        if (!$('readyBtn').disabled) $('readyBtn').click();
+      } else if (e.key === 'c' || e.key === 'C') {
+        $('clearBtn').click();
+      } else if (e.key === 'm' || e.key === 'M') {
+        $('muteBtn').click();
+      } else if (['1', '2', '3', '4', '5'].includes(e.key)) {
+        const chips = document.querySelectorAll('.chip-btn');
+        chips[parseInt(e.key, 10) - 1]?.click();
+      }
+    });
+
+    // Boot
+    initSession();
+  </script>
+</body>
+</html>
