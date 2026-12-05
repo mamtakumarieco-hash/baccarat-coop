@@ -3,83 +3,175 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Royal Baccarat — VIP Casino Lounge</title>
+  <title>ROYAL VEGAS BACCARAT — High Roller Lounge</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/socket.io/socket.io.js"></script>
   <style>
     :root {
-      --bg-deep: #06130d;
-      --felt-dark: #072619;
-      --felt-mid: #0d422d;
-      --card-bg: rgba(11, 26, 20, 0.85);
-      --gold: #d4af37;
-      --gold-bright: #f7df8b;
-      --border: rgba(212, 175, 55, 0.28);
-      --muted: #98b0a5;
-      --p0: #f5c542;
-      --p1: #38bdf8;
-      --p2: #4ade80;
-      --p3: #fb7185;
-      --p4: #c084fc;
-      --p5: #fb923c;
+      --gold: #f5c542;
+      --gold-bright: #fff0a8;
+      --gold-deep: #b8860b;
+      --neon-pink: #ff2e93;
+      --neon-cyan: #00f0ff;
+      --neon-green: #22ff88;
+      --neon-purple: #a855f7;
+      --card-bg: rgba(12, 10, 22, 0.80);
+      --border-gold: rgba(245, 197, 66, 0.42);
+      --muted: #b3abc7;
     }
 
     * { box-sizing: border-box; user-select: none; }
+
     body {
       margin: 0;
       font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      color: #f4f4f0;
+      color: #fffaf0;
       background:
-        radial-gradient(circle at 18% 15%, rgba(212, 175, 55, 0.11), transparent 40%),
-        radial-gradient(circle at 82% 80%, rgba(16, 185, 129, 0.10), transparent 45%),
-        radial-gradient(circle at 50% 35%, var(--felt-mid), var(--bg-deep) 80%);
+        radial-gradient(circle at 15% 15%, rgba(255, 46, 147, 0.22), transparent 38%),
+        radial-gradient(circle at 85% 20%, rgba(0, 240, 255, 0.16), transparent 40%),
+        radial-gradient(circle at 50% 85%, rgba(245, 197, 66, 0.18), transparent 45%),
+        linear-gradient(160deg, #12051f 0%, #09131a 48%, #140418 100%);
       min-height: 100vh;
       overflow-x: hidden;
+      position: relative;
     }
+
+    /* Animated Vegas Background Layers */
+    #vegasCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .vegas-spotlights {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0.55;
+    }
+    .beam {
+      position: absolute;
+      bottom: -20%;
+      width: 220px;
+      height: 140vh;
+      transform-origin: bottom center;
+      filter: blur(28px);
+    }
+    .beam-1 {
+      left: 12%;
+      background: linear-gradient(to top, rgba(245, 197, 66, 0.35), transparent 75%);
+      animation: sweep1 9s ease-in-out infinite alternate;
+    }
+    .beam-2 {
+      right: 12%;
+      background: linear-gradient(to top, rgba(255, 46, 147, 0.30), transparent 75%);
+      animation: sweep2 11s ease-in-out infinite alternate;
+    }
+    .beam-3 {
+      left: 48%;
+      background: linear-gradient(to top, rgba(0, 240, 255, 0.22), transparent 70%);
+      animation: sweep3 13s ease-in-out infinite alternate;
+    }
+    @keyframes sweep1 { from { transform: rotate(-28deg); } to { transform: rotate(24deg); } }
+    @keyframes sweep2 { from { transform: rotate(28deg); } to { transform: rotate(-26deg); } }
+    @keyframes sweep3 { from { transform: rotate(-16deg); } to { transform: rotate(18deg); } }
+
+    body.fx-off #vegasCanvas,
+    body.fx-off .vegas-spotlights { display: none; }
+
+    section, .toast { position: relative; z-index: 2; }
     .hidden { display: none !important; }
 
-    /* ================= BUTTONS & INPUTS ================= */
-    .btn {
-      padding: 12px 18px; border-radius: 10px; border: none;
-      font-weight: 800; font-size: 14px; cursor: pointer; transition: 0.16s ease;
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    /* Vegas Chasing Glow Text */
+    .vegas-title {
+      background: linear-gradient(90deg, #f5c542, #fff5b8, #ff6bd6, #f5c542);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 4s linear infinite;
+      filter: drop-shadow(0 0 12px rgba(245, 197, 66, 0.45));
     }
+    @keyframes shimmer { to { background-position: 220% center; } }
+
+    /* Buttons & Inputs */
+    .btn {
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: none;
+      font-weight: 900;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn:active { transform: scale(0.96); }
     .btn-full { width: 100%; }
     .btn-gold {
-      background: linear-gradient(135deg, #c79a24, #f5d87d);
-      color: #1a1202;
-      box-shadow: 0 6px 20px rgba(212, 175, 55, 0.22);
+      background: linear-gradient(135deg, #d49412, #ffe37b 55%, #e6a817);
+      color: #1c1000;
+      box-shadow: 0 0 24px rgba(245, 197, 66, 0.4), inset 0 1px 0 rgba(255,255,255,0.6);
     }
-    .btn-gold:hover { filter: brightness(1.08); transform: translateY(-1px); }
-    .btn-emerald {
-      background: linear-gradient(135deg, #059669, #10b981);
+    .btn-gold:hover { filter: brightness(1.1); transform: translateY(-2px); box-shadow: 0 0 32px rgba(245, 197, 66, 0.65); }
+    .btn-neon {
+      background: linear-gradient(135deg, #ff2e93, #a855f7);
       color: #fff;
-      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.22);
+      box-shadow: 0 0 24px rgba(255, 46, 147, 0.42);
     }
-    .btn-emerald:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-neon:hover { filter: brightness(1.12); transform: translateY(-2px); }
+    .btn-emerald {
+      background: linear-gradient(135deg, #059669, #22ff88);
+      color: #022012;
+      box-shadow: 0 0 22px rgba(34, 255, 136, 0.35);
+    }
+    .btn-emerald:hover { filter: brightness(1.08); transform: translateY(-2px); }
+    .btn-crimson {
+      background: linear-gradient(135deg, #991b1b, #ef4444);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.35);
+    }
+    .btn-crimson:hover { filter: brightness(1.12); transform: translateY(-2px); }
     .btn-outline {
-      background: rgba(212, 175, 55, 0.08);
+      background: rgba(245, 197, 66, 0.10);
       color: var(--gold-bright);
-      border: 1px solid rgba(212, 175, 55, 0.5);
+      border: 1.5px solid rgba(245, 197, 66, 0.55);
     }
-    .btn-outline:hover { background: rgba(212, 175, 55, 0.18); }
+    .btn-outline:hover { background: rgba(245, 197, 66, 0.22); box-shadow: 0 0 20px rgba(245, 197, 66, 0.3); }
     .btn-ghost {
-      background: rgba(255,255,255,0.06);
-      color: #dce7e2;
-      border: 1px solid rgba(255,255,255,0.14);
-      padding: 8px 13px; font-size: 12px; border-radius: 8px; cursor: pointer; font-weight: 700;
+      background: rgba(255, 255, 255, 0.08);
+      color: #f3ecff;
+      border: 1px solid rgba(245, 197, 66, 0.28);
+      padding: 8px 13px;
+      font-size: 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: 0.15s;
     }
-    .btn-ghost:hover { border-color: var(--gold); color: var(--gold-bright); }
+    .btn-ghost:hover { border-color: var(--gold); color: var(--gold-bright); box-shadow: 0 0 12px rgba(245,197,66,0.28); }
 
     .field { margin-bottom: 14px; }
-    .field label { display: block; font-size: 12px; color: #b8c9c1; margin-bottom: 6px; font-weight: 600; }
+    .field label { display: block; font-size: 12px; color: #d5cce6; margin-bottom: 6px; font-weight: 700; }
     .field input {
-      width: 100%; padding: 12px 14px; border-radius: 10px;
-      border: 1px solid #2b4539; background: rgba(6, 16, 11, 0.9); color: #fff;
-      font-size: 14px; outline: none; user-select: text;
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(245, 197, 66, 0.3);
+      background: rgba(9, 6, 18, 0.85);
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+      user-select: text;
     }
-    .field input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212,175,55,0.15); }
-    .err-text { color: #f87171; font-size: 13px; min-height: 18px; margin-bottom: 10px; text-align: center; }
+    .field input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(245, 197, 66, 0.22); }
+    .err-text { color: #ff6b8b; font-size: 13px; min-height: 18px; margin-bottom: 10px; text-align: center; font-weight: 700; }
 
     /* ================= 1. AUTH SCREEN ================= */
     #authScreen {
@@ -88,433 +180,652 @@
       padding: 24px;
     }
     .auth-shell {
-      width: 100%; max-width: 880px;
-      display: grid; grid-template-columns: 1.1fr 1fr;
-      background: rgba(9, 21, 16, 0.92);
-      border: 1px solid rgba(212, 175, 55, 0.42);
-      border-radius: 22px; overflow: hidden;
-      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
+      width: 100%; max-width: 900px;
+      display: grid; grid-template-columns: 1.15fr 1fr;
+      background: rgba(14, 9, 26, 0.90);
+      backdrop-filter: blur(14px);
+      border: 2px solid var(--border-gold);
+      border-radius: 24px; overflow: hidden;
+      box-shadow: 0 0 60px rgba(255, 46, 147, 0.22), 0 30px 80px rgba(0, 0, 0, 0.8);
     }
     .auth-hero {
-      padding: 44px 36px;
+      padding: 46px 38px;
       background:
-        radial-gradient(circle at 25% 25%, rgba(212,175,55,0.22), transparent 55%),
-        linear-gradient(160deg, #0b3322, #061810);
+        radial-gradient(circle at 20% 20%, rgba(245, 197, 66, 0.25), transparent 55%),
+        radial-gradient(circle at 80% 85%, rgba(255, 46, 147, 0.25), transparent 55%),
+        linear-gradient(160deg, #1d0933, #0a1b1e);
       display: flex; flex-direction: column; justify-content: space-between;
-      border-right: 1px solid var(--border);
+      border-right: 1px solid var(--border-gold);
     }
     .hero-emblem {
-      display: inline-flex; align-items: center; gap: 10px;
-      font-size: 13px; font-weight: 800; letter-spacing: 2px; color: var(--gold-bright);
+      font-size: 13px; font-weight: 900; letter-spacing: 3px; color: var(--gold-bright);
     }
-    .auth-hero h1 {
-      font-size: 36px; line-height: 1.12; margin: 18px 0 12px; color: #fff;
-    }
-    .auth-hero h1 span { color: var(--gold-bright); }
-    .auth-hero p { color: #b6c9c0; font-size: 14px; line-height: 1.6; margin: 0 0 24px; }
-    .perk-list { display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: #d5e3dc; }
+    .auth-hero h1 { font-size: 38px; line-height: 1.1; margin: 18px 0 12px; }
+    .auth-hero p { color: #d0c6e0; font-size: 14px; line-height: 1.6; margin: 0 0 24px; }
+    .perk-list { display: flex; flex-direction: column; gap: 11px; font-size: 13.5px; color: #f6e7ff; }
     .perk-item { display: flex; align-items: center; gap: 10px; }
-    .perk-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold-bright); }
-
+    .perk-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px var(--gold); }
     .auth-form-box { padding: 40px 34px; display: flex; flex-direction: column; justify-content: center; }
-    .auth-form-box h2 { margin: 0 0 6px; font-size: 22px; color: var(--gold-bright); }
+    .auth-form-box h2 { margin: 0 0 6px; font-size: 24px; color: var(--gold-bright); }
     .auth-sub { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
     .switch-link { text-align: center; margin-top: 16px; font-size: 13px; color: var(--muted); }
-    .switch-link a { color: var(--gold-bright); cursor: pointer; text-decoration: underline; font-weight: 600; }
+    .switch-link a { color: var(--gold-bright); cursor: pointer; text-decoration: underline; font-weight: 700; }
 
-    /* ================= 2. FULL-PAGE HOME DASHBOARD ================= */
-    #homeScreen {
-      min-height: 100vh;
-      display: flex; flex-direction: column;
-    }
+    /* ================= 2. VEGAS HOME DASHBOARD ================= */
+    #homeScreen { min-height: 100vh; display: flex; flex-direction: column; }
     .home-nav {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 16px 32px;
-      background: rgba(6, 16, 12, 0.82);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-      position: sticky; top: 0; z-index: 20;
+      padding: 15px 30px;
+      background: rgba(12, 6, 22, 0.86);
+      backdrop-filter: blur(12px);
+      border-bottom: 1.5px solid var(--border-gold);
+      box-shadow: 0 4px 30px rgba(255, 46, 147, 0.14);
+      position: sticky; top: 0; z-index: 25;
+      gap: 12px; flex-wrap: wrap;
     }
     .nav-brand {
-      display: flex; align-items: center; gap: 10px;
-      font-size: 18px; font-weight: 900; letter-spacing: 2px; color: var(--gold-bright);
+      font-size: 20px; font-weight: 900; letter-spacing: 2.5px;
     }
-    .nav-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .nav-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .balance-pill {
       display: flex; align-items: center; gap: 8px;
-      background: rgba(212, 175, 55, 0.14);
-      border: 1px solid rgba(212, 175, 55, 0.48);
-      padding: 7px 14px; border-radius: 999px;
-      font-weight: 800; color: var(--gold-bright); font-size: 14px;
+      background: linear-gradient(135deg, rgba(245, 197, 66, 0.22), rgba(255, 46, 147, 0.16));
+      border: 1.5px solid var(--gold);
+      padding: 7px 16px; border-radius: 999px;
+      font-weight: 900; color: var(--gold-bright); font-size: 15px;
+      box-shadow: 0 0 18px rgba(245, 197, 66, 0.25);
     }
-    .nav-user {
-      display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px;
-    }
+    .nav-user { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
     .mini-avatar {
-      width: 32px; height: 32px; border-radius: 50%;
-      background: linear-gradient(135deg, #1d4d38, #0d2b1e);
+      width: 34px; height: 34px; border-radius: 50%;
+      background: linear-gradient(135deg, #2a104a, #0e2c26);
       border: 2px solid var(--gold);
-      display: flex; align-items: center; justify-content: center; font-size: 16px;
+      display: flex; align-items: center; justify-content: center; font-size: 17px;
     }
 
     .home-container {
-      max-width: 1140px; width: 100%; margin: 0 auto;
-      padding: 32px 24px 48px;
-      display: flex; flex-direction: column; gap: 28px;
+      max-width: 1200px; width: 100%; margin: 0 auto;
+      padding: 28px 22px 54px;
+      display: flex; flex-direction: column; gap: 24px;
     }
 
-    /* Profile & Avatar Hero Banner */
+    /* Profile + Vault Controls Banner */
     .profile-banner {
-      display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center;
+      display: grid; grid-template-columns: 1.25fr 1fr; gap: 22px; align-items: center;
       background:
-        radial-gradient(circle at 85% 20%, rgba(212, 175, 55, 0.18), transparent 50%),
-        linear-gradient(135deg, rgba(13, 44, 31, 0.92), rgba(7, 21, 15, 0.96));
-      border: 1px solid rgba(212, 175, 55, 0.4);
-      border-radius: 22px; padding: 28px 32px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+        radial-gradient(circle at 88% 18%, rgba(255, 46, 147, 0.24), transparent 46%),
+        radial-gradient(circle at 12% 88%, rgba(245, 197, 66, 0.22), transparent 46%),
+        rgba(17, 10, 32, 0.88);
+      backdrop-filter: blur(12px);
+      border: 2px solid var(--border-gold);
+      border-radius: 22px; padding: 24px 28px;
+      box-shadow: 0 0 40px rgba(245, 197, 66, 0.14), 0 20px 50px rgba(0,0,0,0.55);
     }
-    .profile-left { display: flex; align-items: center; gap: 20px; }
+    .profile-left { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
     .big-avatar {
-      width: 82px; height: 82px; border-radius: 50%; flex-shrink: 0;
-      background: radial-gradient(circle at 30% 30%, #245c43, #0b2419);
+      width: 86px; height: 86px; border-radius: 50%; flex-shrink: 0;
+      background: radial-gradient(circle at 30% 30%, #4c1d95, #140726);
       border: 3px solid var(--gold-bright);
-      box-shadow: 0 0 28px rgba(212, 175, 55, 0.35);
-      display: flex; align-items: center; justify-content: center; font-size: 40px;
+      box-shadow: 0 0 30px rgba(245, 197, 66, 0.55), 0 0 60px rgba(255, 46, 147, 0.28);
+      display: flex; align-items: center; justify-content: center; font-size: 42px;
     }
     .profile-meta .welcome-tag {
-      font-size: 11px; letter-spacing: 2px; font-weight: 800; color: var(--gold-bright);
-      text-transform: uppercase;
+      font-size: 11px; letter-spacing: 2.5px; font-weight: 900; color: var(--neon-pink);
+      text-transform: uppercase; text-shadow: 0 0 10px rgba(255, 46, 147, 0.6);
     }
     .profile-meta h1 { margin: 4px 0 6px; font-size: 28px; }
-    .profile-balance-row {
-      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-      font-size: 15px; color: #cbe0d6;
+    .vault-row {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px;
     }
-    .profile-balance-row strong { color: var(--gold-bright); font-size: 20px; }
+    .vault-bal {
+      font-size: 28px; font-weight: 900; color: var(--gold-bright);
+      text-shadow: 0 0 16px rgba(245, 197, 66, 0.6);
+      margin-right: 6px;
+    }
+    .vault-btn {
+      padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 900;
+    }
 
     .avatar-picker-box {
-      background: rgba(5, 16, 11, 0.65);
-      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(8, 5, 18, 0.68);
+      border: 1px solid rgba(245, 197, 66, 0.24);
       border-radius: 16px; padding: 14px 16px;
     }
     .avatar-picker-title {
-      font-size: 11px; letter-spacing: 1.5px; color: var(--muted);
-      font-weight: 700; margin-bottom: 10px; text-transform: uppercase;
+      font-size: 11px; letter-spacing: 1.8px; color: var(--gold-bright);
+      font-weight: 800; margin-bottom: 10px; text-transform: uppercase;
     }
-    .avatar-grid {
-      display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px;
-    }
+    .avatar-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
     .avatar-opt {
       height: 40px; border-radius: 10px;
-      background: rgba(255,255,255,0.05);
+      background: rgba(255,255,255,0.06);
       border: 2px solid transparent;
       font-size: 20px; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
       transition: 0.15s;
     }
-    .avatar-opt:hover { background: rgba(212,175,55,0.15); transform: translateY(-2px); }
+    .avatar-opt:hover { background: rgba(245, 197, 66, 0.2); transform: translateY(-2px); }
     .avatar-opt.selected {
       border-color: var(--gold-bright);
-      background: rgba(212,175,55,0.22);
-      box-shadow: 0 0 12px rgba(212,175,55,0.35);
+      background: rgba(245, 197, 66, 0.28);
+      box-shadow: 0 0 14px rgba(245, 197, 66, 0.55);
     }
 
-    /* Mode Cards Grid */
-    .modes-grid {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;
+    /* Bankroll History Dashboard Section */
+    .analytics-grid {
+      display: grid; grid-template-columns: 1.65fr 1fr; gap: 20px;
     }
+    .dash-panel {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid var(--border-gold);
+      border-radius: 20px; padding: 20px 22px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    }
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px; gap: 10px; flex-wrap: wrap;
+    }
+    .panel-title {
+      font-size: 15px; font-weight: 900; letter-spacing: 1.4px;
+      color: var(--gold-bright); text-transform: uppercase;
+    }
+    .kpi-row {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px;
+    }
+    .kpi-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 12px; padding: 10px 12px;
+    }
+    .kpi-box span { display: block; font-size: 10.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; }
+    .kpi-box strong { display: block; font-size: 16px; margin-top: 3px; color: #fff; }
+    .kpi-box strong.pos { color: var(--neon-green); }
+    .kpi-box strong.neg { color: #ff5c7c; }
+
+    .chart-wrap {
+      position: relative;
+      height: 220px;
+      width: 100%;
+      background: rgba(6, 4, 14, 0.72);
+      border: 1px solid rgba(245, 197, 66, 0.22);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    #historyChart { width: 100%; height: 100%; display: block; cursor: crosshair; }
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(14, 8, 28, 0.95);
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.7);
+      z-index: 10;
+      white-space: nowrap;
+    }
+
+    /* Recent Ledger Feed */
+    .ledger-list {
+      display: flex; flex-direction: column; gap: 8px;
+      max-height: 288px; overflow-y: auto; padding-right: 4px;
+    }
+    .ledger-list::-webkit-scrollbar { width: 6px; }
+    .ledger-list::-webkit-scrollbar-thumb { background: rgba(245,197,66,0.35); border-radius: 6px; }
+    .ledger-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 11px; padding: 9px 12px;
+      font-size: 13px;
+    }
+    .ledger-left { display: flex; flex-direction: column; gap: 2px; }
+    .ledger-reason { font-weight: 700; color: #f6f0ff; }
+    .ledger-time { font-size: 11px; color: var(--muted); }
+    .ledger-delta { font-weight: 900; font-size: 14px; }
+    .ledger-delta.pos { color: var(--neon-green); text-shadow: 0 0 10px rgba(34,255,136,0.35); }
+    .ledger-delta.neg { color: #ff5c7c; }
+
+    /* Mode Cards */
+    .modes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
     .mode-card {
       background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 20px; padding: 26px 24px;
+      backdrop-filter: blur(12px);
+      border: 1.5px solid var(--border-gold);
+      border-radius: 20px; padding: 24px;
       display: flex; flex-direction: column; justify-content: space-between;
       transition: 0.2s ease;
-      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
     }
     .mode-card:hover {
-      border-color: rgba(212, 175, 55, 0.65);
-      transform: translateY(-3px);
+      border-color: var(--gold-bright);
+      transform: translateY(-4px);
+      box-shadow: 0 0 28px rgba(245, 197, 66, 0.24), 0 18px 40px rgba(0,0,0,0.6);
     }
     .mode-icon {
-      width: 52px; height: 52px; border-radius: 14px;
-      background: rgba(212, 175, 55, 0.14);
-      border: 1px solid rgba(212, 175, 55, 0.35);
+      width: 54px; height: 54px; border-radius: 14px;
+      background: linear-gradient(135deg, rgba(245, 197, 66, 0.22), rgba(255, 46, 147, 0.2));
+      border: 1.5px solid rgba(245, 197, 66, 0.45);
       display: flex; align-items: center; justify-content: center;
-      font-size: 26px; margin-bottom: 16px;
+      font-size: 26px; margin-bottom: 14px;
     }
     .mode-card h3 { margin: 0 0 8px; font-size: 20px; color: #fff; }
-    .mode-card p { margin: 0 0 20px; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+    .mode-card p { margin: 0 0 18px; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
 
-    /* Seat Count Selector */
     .seat-selector-label {
-      font-size: 12px; color: #c7d9d0; font-weight: 700; margin-bottom: 8px;
+      font-size: 12px; color: #e2daf0; font-weight: 700; margin-bottom: 8px;
       display: flex; justify-content: space-between;
     }
-    .seat-pills {
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 16px;
-    }
+    .seat-pills { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 16px; }
     .seat-pill {
       padding: 9px 0; border-radius: 9px;
-      background: rgba(255,255,255,0.05);
-      border: 1px solid rgba(255,255,255,0.14);
-      color: #d8e5df; font-weight: 800; font-size: 14px; cursor: pointer;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.16);
+      color: #f0e8ff; font-weight: 800; font-size: 14px; cursor: pointer;
       transition: 0.15s;
     }
     .seat-pill:hover { border-color: var(--gold); }
     .seat-pill.active {
-      background: linear-gradient(135deg, #c79a24, #f5d87d);
-      color: #1a1202; border-color: transparent;
+      background: linear-gradient(135deg, #d49412, #ffe37b);
+      color: #1c1000; border-color: transparent;
+      box-shadow: 0 0 14px rgba(245, 197, 66, 0.5);
     }
 
-    /* Payouts Strip */
-    .payouts-strip {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
-      background: rgba(6, 18, 13, 0.72);
-      border: 1px solid rgba(212, 175, 55, 0.22);
-      border-radius: 16px; padding: 18px 22px;
-    }
-    .payout-item { display: flex; flex-direction: column; gap: 3px; }
-    .payout-item span { font-size: 11px; letter-spacing: 1px; color: var(--muted); font-weight: 700; }
-    .payout-item strong { font-size: 16px; color: var(--gold-bright); }
-
-    /* ================= 3. GAME TABLE SCREEN ================= */
-    #gameScreen {
-      min-height: 100vh;
-      display: flex; flex-direction: column;
-    }
+    /* ================= 3. VEGAS GAME TABLE SCREEN ================= */
+    #gameScreen { min-height: 100vh; display: flex; flex-direction: column; }
     .topbar {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 10px 20px; background: rgba(6, 16, 12, 0.9);
-      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      background: rgba(12, 6, 22, 0.90);
+      backdrop-filter: blur(10px);
+      border-bottom: 1.5px solid var(--border-gold);
       gap: 12px; flex-wrap: wrap;
     }
-    .top-left { display: flex; align-items: center; gap: 12px; }
+    .top-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .room-pill {
       display: inline-flex; align-items: center; gap: 8px;
-      background: rgba(212,175,55,0.14); border: 1px solid rgba(212,175,55,0.45);
+      background: rgba(245, 197, 66, 0.16); border: 1.5px solid var(--gold);
       padding: 5px 12px; border-radius: 999px; font-size: 13px;
     }
-    .room-pill code { font-size: 15px; font-weight: 800; color: var(--gold-bright); letter-spacing: 2px; }
+    .room-pill code { font-size: 15px; font-weight: 900; color: var(--gold-bright); letter-spacing: 2px; }
     .cap-pill {
-      background: rgba(255,255,255,0.08); padding: 4px 10px; border-radius: 999px;
-      font-size: 12px; font-weight: 700; color: #d1fae5;
+      background: rgba(255, 46, 147, 0.18); border: 1px solid rgba(255, 46, 147, 0.45);
+      padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #ffd4eb;
     }
-    .top-actions { display: flex; gap: 8px; align-items: center; }
+    .top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
-    /* Dynamic Multi-Player Seats */
+    /* Dynamic Seats */
     .seats-bar {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 10px;
-      max-width: 1040px; width: 100%; margin: 12px auto 0; padding: 0 16px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px;
+      max-width: 1080px; width: 100%; margin: 12px auto 0; padding: 0 16px;
     }
     .seat-card {
-      background: rgba(6, 18, 13, 0.84);
-      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(14, 9, 28, 0.86);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(245, 197, 66, 0.24);
       border-radius: 14px; padding: 10px 12px;
       display: flex; align-items: center; gap: 10px;
-      border-left: 4px solid #334155;
-      transition: 0.2s;
+      border-left: 4px solid #475569;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
     }
-    .seat-card.empty { opacity: 0.55; border-style: dashed; }
+    .seat-card.empty { opacity: 0.5; border-style: dashed; }
     .seat-avatar {
-      width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+      width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
       background: rgba(255,255,255,0.07);
       display: flex; align-items: center; justify-content: center;
       font-size: 20px; border: 2px solid transparent;
     }
     .seat-info { flex: 1; min-width: 0; }
-    .seat-name {
-      font-weight: 700; font-size: 13px;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .seat-pts { color: var(--gold-bright); font-weight: 800; font-size: 14px; }
+    .seat-name { font-weight: 800; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .seat-pts { color: var(--gold-bright); font-weight: 900; font-size: 15px; }
     .badge {
-      font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
-      background: rgba(255,255,255,0.1); color: #cbd5e1; white-space: nowrap;
+      font-size: 10px; font-weight: 900; padding: 3px 8px; border-radius: 999px;
+      background: rgba(255,255,255,0.1); color: #e2e8f0; white-space: nowrap;
     }
-    .badge.ready { background: #16a34a; color: #fff; }
+    .badge.ready { background: var(--neon-green); color: #032010; box-shadow: 0 0 12px rgba(34,255,136,0.6); }
 
-    /* Main Table */
+    /* Vegas Casino Felt Table */
     .table-wrap {
-      flex: 1; max-width: 1040px; width: 100%; margin: 12px auto; padding: 0 16px 20px;
+      flex: 1; max-width: 1080px; width: 100%; margin: 12px auto; padding: 0 16px 24px;
       display: flex; flex-direction: column; gap: 14px;
+    }
+    .felt-stage {
+      background:
+        radial-gradient(ellipse at 50% 30%, #116944 0%, #093b27 58%, #041d13 100%);
+      border: 4px solid var(--gold);
+      border-radius: 28px;
+      padding: 18px;
+      box-shadow:
+        0 0 0 4px rgba(255, 46, 147, 0.28),
+        0 0 55px rgba(245, 197, 66, 0.22),
+        inset 0 0 65px rgba(0, 0, 0, 0.65);
+      display: flex; flex-direction: column; gap: 16px;
+      position: relative;
     }
     .hands-area {
       position: relative;
       display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
-      background: radial-gradient(circle at 50% 40%, rgba(16, 68, 45, 0.55), rgba(4, 24, 15, 0.72));
-      border: 1px solid rgba(212,175,55,0.34);
-      border-radius: 20px; padding: 20px; min-height: 200px;
-      box-shadow: inset 0 0 40px rgba(0,0,0,0.45);
+      background: rgba(3, 20, 13, 0.45);
+      border: 1.5px solid rgba(245, 197, 66, 0.35);
+      border-radius: 20px; padding: 18px; min-height: 205px;
     }
     .hand-box { display: flex; flex-direction: column; align-items: center; }
     .hand-header {
       display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
-      font-size: 13px; font-weight: 800; letter-spacing: 1.5px; color: #c7d9d0;
+      font-size: 14px; font-weight: 900; letter-spacing: 2px; color: #e2f5ec;
     }
     .score-pill {
-      background: #0a1712; border: 1px solid var(--gold);
-      color: var(--gold-bright); padding: 2px 11px; border-radius: 999px; font-size: 15px;
+      background: #0a0614; border: 2px solid var(--gold);
+      color: var(--gold-bright); padding: 2px 12px; border-radius: 999px; font-size: 16px;
+      box-shadow: 0 0 14px rgba(245, 197, 66, 0.45);
     }
-    .cards-row {
-      display: flex; gap: 10px; align-items: center; justify-content: center; min-height: 112px;
-    }
+    .cards-row { display: flex; gap: 12px; align-items: center; justify-content: center; min-height: 114px; }
     .card {
-      width: 74px; height: 106px; border-radius: 9px;
-      background: #fff; color: #111;
+      width: 76px; height: 108px; border-radius: 10px;
+      background: linear-gradient(145deg, #ffffff, #f3f4f6); color: #111;
       border: 1px solid #d4d4d8;
-      box-shadow: 0 10px 20px rgba(0,0,0,0.48);
+      box-shadow: 0 12px 24px rgba(0,0,0,0.55);
       display: flex; flex-direction: column; justify-content: space-between;
-      padding: 6px 8px; font-weight: 800;
-      animation: dealIn 0.28s ease-out;
+      padding: 6px 8px; font-weight: 900;
+      animation: dealIn 0.32s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .card.red { color: #cc1f2f; }
-    .card.third { transform: rotate(90deg); margin-left: 14px; }
-    .card .corner { font-size: 15px; line-height: 1; }
-    .card .center { font-size: 28px; text-align: center; }
+    .card.red { color: #d61f33; }
+    .card.third { transform: rotate(90deg); margin-left: 16px; }
+    .card .corner { font-size: 16px; line-height: 1; }
+    .card .center { font-size: 30px; text-align: center; }
     @keyframes dealIn {
-      from { opacity: 0; transform: translateY(-28px) scale(0.9); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+      from { opacity: 0; transform: translateY(-45px) rotate(-12deg) scale(0.8); }
+      to { opacity: 1; transform: translateY(0) rotate(0deg) scale(1); }
     }
 
     .banner {
       position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-      background: rgba(8, 18, 13, 0.95);
-      border: 2px solid var(--gold-bright);
-      padding: 12px 28px; border-radius: 14px;
-      text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,0.8);
-      pointer-events: none; z-index: 10;
+      background: linear-gradient(135deg, rgba(16, 6, 30, 0.96), rgba(32, 10, 40, 0.96));
+      border: 2.5px solid var(--gold-bright);
+      padding: 14px 32px; border-radius: 16px;
+      text-align: center;
+      box-shadow: 0 0 40px rgba(245, 197, 66, 0.65), 0 14px 40px rgba(0,0,0,0.85);
+      pointer-events: none; z-index: 15;
+      animation: bannerPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
-    .banner h2 { margin: 0; font-size: 20px; color: var(--gold-bright); letter-spacing: 1px; }
-    .banner p { margin: 4px 0 0; font-size: 13px; color: #d1fae5; font-weight: 600; }
+    @keyframes bannerPop {
+      from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+    .banner h2 { margin: 0; font-size: 22px; color: var(--gold-bright); letter-spacing: 1.5px; }
+    .banner p { margin: 5px 0 0; font-size: 15px; color: var(--neon-green); font-weight: 800; }
 
-    /* Betting Grid */
-    .bet-grid {
-      display: grid; grid-template-columns: 1fr 1.3fr 1fr 1.3fr 1fr; gap: 10px;
-    }
+    /* Betting Spots with 3D Stacked Chip Towers */
+    .bet-grid { display: grid; grid-template-columns: 1fr 1.35fr 1fr 1.35fr 1fr; gap: 12px; }
     .spot {
-      background: rgba(8, 36, 24, 0.72);
-      border: 2px solid rgba(212,175,55,0.32);
-      border-radius: 14px; padding: 14px 8px;
-      text-align: center; cursor: pointer; transition: 0.15s;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(8, 52, 34, 0.78), rgba(4, 28, 18, 0.88));
+      border: 2px solid rgba(245, 197, 66, 0.42);
+      border-radius: 18px;
+      padding: 14px 8px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
       display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-      min-height: 118px;
+      min-height: 146px;
     }
-    .spot:hover { border-color: var(--gold-bright); background: rgba(16, 62, 43, 0.85); transform: translateY(-2px); }
-    .spot.win-glow { border-color: #4ade80; box-shadow: 0 0 24px rgba(74, 222, 128, 0.55); }
-    .spot-title { font-weight: 800; font-size: 15px; letter-spacing: 1px; }
-    .spot-odds { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .spot:hover {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 26px rgba(245, 197, 66, 0.38), inset 0 0 24px rgba(245, 197, 66, 0.14);
+      transform: translateY(-3px);
+    }
+    .spot:active { transform: scale(0.97); }
+    .spot.win-glow {
+      border-color: var(--neon-green);
+      box-shadow: 0 0 38px rgba(34, 255, 136, 0.8), inset 0 0 32px rgba(34, 255, 136, 0.28);
+      animation: winPulse 0.7s ease-in-out infinite alternate;
+    }
+    @keyframes winPulse {
+      from { box-shadow: 0 0 24px rgba(34, 255, 136, 0.6); }
+      to { box-shadow: 0 0 46px rgba(245, 197, 66, 0.95); }
+    }
+    .spot-title { font-weight: 900; font-size: 16px; letter-spacing: 1.4px; }
+    .spot-odds { font-size: 11px; color: #b7d8c9; margin-top: 2px; font-weight: 700; }
+
+    /* Visual 3D Chip Stacks inside betting spots */
     .spot-chips {
-      display: flex; gap: 5px; margin-top: 10px; min-height: 26px;
-      flex-wrap: wrap; justify-content: center;
+      display: flex; gap: 10px; margin-top: 12px; min-height: 54px;
+      flex-wrap: wrap; justify-content: center; align-items: flex-end;
+      width: 100%;
     }
-    .chip-tag {
-      font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
-      color: #09110d; box-shadow: 0 2px 6px rgba(0,0,0,0.45);
-      display: inline-flex; align-items: center; gap: 3px;
+    .chip-tower {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      animation: towerBounce 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes towerBounce {
+      0% { transform: scale(0.75) translateY(-10px); }
+      60% { transform: scale(1.12) translateY(0); }
+      100% { transform: scale(1) translateY(0); }
+    }
+    .disc-stack {
+      position: relative;
+      width: 34px;
+      height: 28px;
+    }
+    .mini-disc {
+      position: absolute;
+      left: 0;
+      width: 34px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px dashed rgba(255,255,255,0.85);
+      box-shadow: 0 3px 0 rgba(0,0,0,0.6), 0 4px 8px rgba(0,0,0,0.45);
+    }
+    .tower-label {
+      font-size: 10.5px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 999px;
+      color: #090612;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.55);
+      white-space: nowrap;
     }
 
-    /* Controls */
+    /* Impact Ripple & Floating +Amount */
+    .impact-ripple {
+      position: absolute;
+      left: 50%; top: 55%;
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      border: 3px solid var(--gold-bright);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      animation: rippleOut 0.55s ease-out forwards;
+    }
+    @keyframes rippleOut {
+      from { width: 16px; height: 16px; opacity: 1; }
+      to { width: 150px; height: 150px; opacity: 0; }
+    }
+    .float-amt {
+      position: fixed;
+      pointer-events: none;
+      font-weight: 900;
+      font-size: 17px;
+      color: var(--gold-bright);
+      text-shadow: 0 0 12px rgba(245, 197, 66, 0.9), 0 2px 6px #000;
+      z-index: 250;
+      animation: floatUp 0.75s ease-out forwards;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
+      35% { opacity: 1; transform: translate(-50%, -26px) scale(1.15); }
+      100% { opacity: 0; transform: translate(-50%, -62px) scale(0.95); }
+    }
+
+    /* Flying 3D Casino Chip */
+    .flying-chip {
+      position: fixed;
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      border: 4px dashed rgba(255,255,255,0.88);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 12px; color: #fff;
+      pointer-events: none;
+      z-index: 240;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.65), 0 0 20px rgba(245,197,66,0.7);
+      transition: transform 0.24s cubic-bezier(0.22, 0.85, 0.36, 1), opacity 0.24s ease;
+    }
+
+    /* Spark Particle */
+    .spark {
+      position: fixed;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 245;
+    }
+
+    /* Realistic 3D Casino Chip Rack */
     .controls {
       display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
-      gap: 12px; background: rgba(7, 17, 13, 0.9);
-      border: 1px solid var(--border);
-      border-radius: 14px; padding: 12px 16px;
+      gap: 14px;
+      background: rgba(14, 8, 28, 0.92);
+      border: 1.5px solid var(--border-gold);
+      border-radius: 18px; padding: 14px 18px;
+      box-shadow: 0 10px 35px rgba(0,0,0,0.6);
     }
-    .chips-rack { display: flex; gap: 8px; align-items: center; }
+    .chips-rack { display: flex; gap: 11px; align-items: center; flex-wrap: wrap; }
     .chip-btn {
-      width: 48px; height: 48px; border-radius: 50%;
-      border: 3px dashed rgba(255,255,255,0.72);
-      font-weight: 800; font-size: 12px; color: #fff; cursor: pointer;
-      transition: 0.15s; box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+      position: relative;
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      border: 4px dashed rgba(255, 255, 255, 0.88);
+      font-weight: 900; font-size: 13px; color: #fff;
+      cursor: pointer;
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease;
+      box-shadow:
+        inset 0 0 0 4px rgba(0, 0, 0, 0.28),
+        inset 0 0 0 6px rgba(255, 255, 255, 0.35),
+        0 6px 0 rgba(0, 0, 0, 0.55),
+        0 10px 18px rgba(0, 0, 0, 0.5);
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
     }
-    .chip-btn.active { transform: translateY(-5px) scale(1.08); box-shadow: 0 0 0 3px var(--gold-bright); }
-    .c10 { background: #2563eb; }
-    .c50 { background: #dc2626; }
-    .c100 { background: #16a34a; }
-    .c500 { background: #7c3aed; }
-    .c1000 { background: #b45309; }
+    .chip-btn:hover { transform: translateY(-5px) scale(1.06); }
+    .chip-btn.active {
+      transform: translateY(-9px) scale(1.14);
+      box-shadow:
+        inset 0 0 0 4px rgba(0, 0, 0, 0.25),
+        inset 0 0 0 6px rgba(255, 240, 168, 0.85),
+        0 0 0 3px var(--gold-bright),
+        0 0 26px rgba(245, 197, 66, 0.85),
+        0 12px 22px rgba(0, 0, 0, 0.65);
+    }
+    .c10 { background: radial-gradient(circle at 35% 30%, #3b82f6, #1d4ed8); }
+    .c50 { background: radial-gradient(circle at 35% 30%, #ef4444, #b91c1c); }
+    .c100 { background: radial-gradient(circle at 35% 30%, #22c55e, #15803d); }
+    .c500 { background: radial-gradient(circle at 35% 30%, #a855f7, #6b21a8); }
+    .c1000 { background: radial-gradient(circle at 35% 30%, #f59e0b, #b45309); }
+    .c5000 {
+      background: radial-gradient(circle at 35% 30%, #27272a, #09090b);
+      border-color: #f5c542;
+      color: #fff0a8;
+      box-shadow:
+        inset 0 0 0 4px rgba(245, 197, 66, 0.4),
+        inset 0 0 0 6px rgba(255, 255, 255, 0.2),
+        0 6px 0 #3f2b00,
+        0 0 18px rgba(245, 197, 66, 0.45);
+    }
 
-    .action-btns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .action-btns { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
     .deal-btn {
-      padding: 12px 24px; border-radius: 10px; border: none;
-      background: linear-gradient(135deg, #c99d28, #f3d576);
-      color: #1a1302; font-weight: 900; font-size: 14px; cursor: pointer;
+      padding: 13px 26px; border-radius: 12px; border: none;
+      background: linear-gradient(135deg, #d49412, #ffe37b 55%, #e6a817);
+      color: #1c1000; font-weight: 900; font-size: 14px; letter-spacing: 0.6px; cursor: pointer;
+      box-shadow: 0 0 24px rgba(245, 197, 66, 0.48);
+      transition: 0.15s;
     }
+    .deal-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 0 34px rgba(245, 197, 66, 0.78); }
     .deal-btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .sec-btn {
-      padding: 11px 14px; border-radius: 10px; border: 1px solid #3c5449;
-      background: #11241c; color: #e2e8f0; font-weight: 700; cursor: pointer; font-size: 13px;
+      padding: 12px 15px; border-radius: 11px;
+      border: 1.5px solid rgba(245, 197, 66, 0.35);
+      background: rgba(255, 255, 255, 0.06); color: #f5eeff;
+      font-weight: 800; cursor: pointer; font-size: 13px; transition: 0.15s;
     }
-    .sec-btn:hover { border-color: var(--gold); }
+    .sec-btn:hover { border-color: var(--gold-bright); color: var(--gold-bright); }
 
     /* Roadmap */
     .roadmap {
-      background: rgba(6, 18, 13, 0.78);
-      border: 1px solid rgba(212,175,55,0.22);
-      border-radius: 12px; padding: 10px 14px;
+      background: rgba(12, 7, 24, 0.85);
+      border: 1px solid var(--border-gold);
+      border-radius: 14px; padding: 10px 14px;
       display: flex; align-items: center; gap: 10px; overflow-x: auto;
     }
-    .roadmap-label { font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+    .roadmap-label { font-size: 11px; color: var(--gold-bright); font-weight: 900; letter-spacing: 1px; white-space: nowrap; }
     .beads { display: flex; gap: 6px; }
     .bead {
-      width: 24px; height: 24px; border-radius: 50%;
+      width: 26px; height: 26px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
-      font-size: 11px; font-weight: 800; color: #fff; flex-shrink: 0;
+      font-size: 11px; font-weight: 900; color: #fff; flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.45);
     }
-    .bead.player { background: #2563eb; }
-    .bead.banker { background: #dc2626; }
-    .bead.tie { background: #16a34a; }
+    .bead.player { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+    .bead.banker { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+    .bead.tie { background: linear-gradient(135deg, #22c55e, #15803d); }
 
     .toast {
-      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
-      background: #142b21; border: 1px solid var(--gold); color: #fff;
-      padding: 10px 20px; border-radius: 10px;
-      font-size: 13px; font-weight: 700; z-index: 300;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: rgba(18, 8, 34, 0.96); border: 1.5px solid var(--gold); color: var(--gold-bright);
+      padding: 11px 22px; border-radius: 12px;
+      font-size: 13.5px; font-weight: 800; z-index: 300;
+      box-shadow: 0 0 28px rgba(245, 197, 66, 0.35), 0 10px 30px rgba(0,0,0,0.7);
     }
 
-    @media (max-width: 900px) {
+    @media (max-width: 960px) {
       .auth-shell { grid-template-columns: 1fr; }
       .auth-hero { display: none; }
       .profile-banner { grid-template-columns: 1fr; }
+      .analytics-grid { grid-template-columns: 1fr; }
       .modes-grid { grid-template-columns: 1fr; }
-      .payouts-strip { grid-template-columns: repeat(2, 1fr); }
+      .kpi-row { grid-template-columns: repeat(2, 1fr); }
     }
-    @media (max-width: 700px) {
+    @media (max-width: 720px) {
       .bet-grid { grid-template-columns: repeat(2, 1fr); }
       .hands-area { grid-template-columns: 1fr; }
-      .home-nav { padding: 14px 16px; }
+      .home-nav { padding: 12px 16px; }
     }
   </style>
 </head>
 <body>
+  <!-- Live Vegas Casino Ambient Canvas + Spotlights -->
+  <div class="vegas-spotlights">
+    <div class="beam beam-1"></div>
+    <div class="beam beam-2"></div>
+    <div class="beam beam-3"></div>
+  </div>
+  <canvas id="vegasCanvas"></canvas>
 
   <!-- ================= 1. AUTH SCREEN ================= -->
   <section id="authScreen">
     <div class="auth-shell">
       <div class="auth-hero">
         <div>
-          <div class="hero-emblem">♠ ROYAL BACCARAT LOUNGE</div>
-          <h1>Classic Punto Banco, <span>Solo or With Friends.</span></h1>
-          <p>Play authentic 8-deck Baccarat with persistent cloud points, customizable avatars, and live multi-player rooms for up to 6 players.</p>
+          <div class="hero-emblem">♦ ROYAL VEGAS HIGH ROLLER ♦</div>
+          <h1 class="vegas-title">Step Onto The Strip.</h1>
+          <p>High-stakes Punto Banco with live bankroll analytics, instant vault controls, 5K high-roller chips, and 1 to 6 player multiplayer rooms.</p>
         </div>
         <div class="perk-list">
-          <div class="perk-item"><span class="perk-dot"></span> 10,000 free virtual points on signup</div>
-          <div class="perk-item"><span class="perk-dot"></span> Instant Solo VIP table or 2–6 player rooms</div>
-          <div class="perk-item"><span class="perk-dot"></span> Server-dealt 8-deck shoe & live roadmaps</div>
+          <div class="perk-item"><span class="perk-dot"></span> 10,000 free starting points + self-service vault</div>
+          <div class="perk-item"><span class="perk-dot"></span> Solo VIP mode or 2–6 player co-op rooms</div>
+          <div class="perk-item"><span class="perk-dot"></span> Live bankroll history graph & cloud ledger</div>
         </div>
       </div>
 
       <div class="auth-form-box">
-        <h2 id="authHeading">Welcome Back</h2>
-        <div class="auth-sub" id="authSub">Sign in to enter the lounge</div>
+        <h2 id="authHeading">VIP Sign In</h2>
+        <div class="auth-sub" id="authSub">Enter the Vegas lounge</div>
         <div class="err-text" id="authErr"></div>
 
         <div class="field hidden" id="userField">
           <label>Player Name</label>
-          <input id="authUsername" type="text" placeholder="e.g. AcePlayer" />
+          <input id="authUsername" type="text" placeholder="e.g. VegasKing" />
         </div>
         <div class="field">
           <label>Email Address</label>
@@ -524,22 +835,22 @@
           <label>Password (min 6 characters)</label>
           <input id="authPass" type="password" placeholder="••••••••" />
         </div>
-        <button class="btn btn-gold btn-full" id="authSubmitBtn">Log In</button>
+        <button class="btn btn-gold btn-full" id="authSubmitBtn">Enter Casino</button>
         <div class="switch-link">
-          <span id="switchPrompt">New here?</span>
+          <span id="switchPrompt">New high roller?</span>
           <a id="switchAuthMode">Create Free Account (+10,000 pts)</a>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ================= 2. FULL-PAGE HOME DASHBOARD ================= -->
+  <!-- ================= 2. VEGAS HOME DASHBOARD ================= -->
   <section id="homeScreen" class="hidden">
     <nav class="home-nav">
-      <div class="nav-brand">♠ ROYAL BACCARAT</div>
+      <div class="nav-brand vegas-title">♠ ROYAL VEGAS BACCARAT</div>
       <div class="nav-right">
         <div class="balance-pill">🪙 <span id="navPoints">0</span> pts</div>
-        <button class="btn-ghost hidden" id="homeRefillBtn">+10,000 Free Refill</button>
+        <button class="btn-ghost" id="fxToggleHome">Vegas FX: ON</button>
         <div class="nav-user">
           <div class="mini-avatar" id="navAvatar">👑</div>
           <span id="navUsername">Player</span>
@@ -549,23 +860,23 @@
     </nav>
 
     <div class="home-container">
-      <!-- Player Profile & Avatar Picker -->
+      <!-- Profile & Instant +/-10K Vault Controls -->
       <div class="profile-banner">
         <div class="profile-left">
           <div class="big-avatar" id="heroAvatar">👑</div>
           <div class="profile-meta">
-            <div class="welcome-tag">VIP Member Lounge</div>
+            <div class="welcome-tag">★ VIP HIGH-ROLLER VAULT ★</div>
             <h1 id="heroUsername">Welcome, Player</h1>
-            <div class="profile-balance-row">
-              <span>Bankroll: <strong id="heroPoints">10,000</strong> pts</span>
-              <span>•</span>
-              <span style="color:#4ade80;">● Connected</span>
+            <div class="vault-row">
+              <div class="vault-bal"><span id="heroPoints">10,000</span> pts</div>
+              <button class="btn btn-emerald vault-btn" id="add10kBtn">+10,000 pts</button>
+              <button class="btn btn-crimson vault-btn" id="sub10kBtn">-10,000 pts</button>
             </div>
           </div>
         </div>
 
         <div class="avatar-picker-box">
-          <div class="avatar-picker-title">Choose Your Table Icon</div>
+          <div class="avatar-picker-title">Choose Your VIP Icon</div>
           <div class="avatar-grid" id="avatarGrid">
             <button class="avatar-opt" data-av="👑">👑</button>
             <button class="avatar-opt" data-av="🦁">🦁</button>
@@ -579,28 +890,60 @@
         </div>
       </div>
 
-      <div class="err-text" id="homeErr" style="margin: -14px 0 -10px;"></div>
+      <div class="err-text" id="homeErr" style="margin: -12px 0 -8px;"></div>
 
-      <!-- 3 Play Modes -->
+      <!-- Bankroll History Graph & Recent Transactions Dashboard -->
+      <div class="analytics-grid">
+        <div class="dash-panel">
+          <div class="panel-head">
+            <div class="panel-title">📈 Total Money History</div>
+            <span style="font-size:12px; color:var(--muted);">Hover graph to inspect transactions</span>
+          </div>
+
+          <div class="kpi-row">
+            <div class="kpi-box"><span>Peak Balance</span><strong id="statPeak">0</strong></div>
+            <div class="kpi-box"><span>Recent Wagered</span><strong id="statWagered">0</strong></div>
+            <div class="kpi-box"><span>Recent Payouts</span><strong id="statWon">0</strong></div>
+            <div class="kpi-box"><span>Game Net P&L</span><strong id="statNet">0</strong></div>
+          </div>
+
+          <div class="chart-wrap">
+            <canvas id="historyChart"></canvas>
+            <div id="chartTooltip" class="chart-tooltip hidden"></div>
+          </div>
+        </div>
+
+        <div class="dash-panel">
+          <div class="panel-head">
+            <div class="panel-title">🧾 Recent Ledger</div>
+            <span style="font-size:12px; color:var(--muted);">Live Cloud Log</span>
+          </div>
+          <div class="ledger-list" id="ledgerList">
+            <div style="color:var(--muted); font-size:13px; text-align:center; padding:30px 0;">
+              No transactions yet. Play a hand or adjust your vault!
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 Play Mode Cards -->
       <div class="modes-grid">
-        <!-- Card 1: Single Player -->
         <div class="mode-card">
           <div>
             <div class="mode-icon">🎯</div>
-            <h3>Single Player (Solo)</h3>
-            <p>Play at your own pace on a private 1-seat VIP table. Your points still sync live with your account, and cards deal the instant you hit Ready.</p>
+            <h3>Single Player (Solo VIP)</h3>
+            <p>Instant private table. Your balance and money history update automatically after every hand, with instant Enter-to-Deal speed.</p>
           </div>
-          <button class="btn btn-emerald btn-full" id="playSoloBtn">Play Solo Now</button>
+          <button class="btn btn-emerald btn-full" id="playSoloBtn">Play Solo Table</button>
         </div>
 
-        <!-- Card 2: Host Multiplayer -->
         <div class="mode-card">
           <div>
             <div class="mode-icon">🃏</div>
-            <h3>Host Multiplayer Table</h3>
-            <p>Create a private room and invite friends with a 6-letter code. Choose how many seats your table supports below.</p>
+            <h3>Host Multiplayer Room</h3>
+            <p>Open a high-roller room for up to 6 players and share the 6-character code. Everyone sees each other's stacked chips live.</p>
             <div class="seat-selector-label">
-              <span>Max Players</span>
+              <span>Max Seats</span>
               <span id="selectedSeatsText" style="color:var(--gold-bright);">4 Players</span>
             </div>
             <div class="seat-pills" id="seatPills">
@@ -614,27 +957,18 @@
           <button class="btn btn-gold btn-full" id="createRoomBtn">Create Multiplayer Table</button>
         </div>
 
-        <!-- Card 3: Join Friend -->
         <div class="mode-card">
           <div>
             <div class="mode-icon">🔑</div>
             <h3>Join a Friend's Table</h3>
-            <p>Already have a 6-character room code? Enter it below to take an open seat and bet live alongside your friends.</p>
+            <p>Have an invite code? Enter it below to claim an open seat on the Vegas felt and bet together in real time.</p>
             <div class="field" style="margin-bottom: 14px;">
-              <input id="roomCodeInput" type="text" maxlength="6" placeholder="ENTER CODE (E.G. A7K9P2)"
-                style="text-transform:uppercase; text-align:center; letter-spacing:3px; font-weight:800;" />
+              <input id="roomCodeInput" type="text" maxlength="6" placeholder="ENTER 6-LETTER CODE"
+                style="text-transform:uppercase; text-align:center; letter-spacing:3px; font-weight:900;" />
             </div>
           </div>
-          <button class="btn btn-outline btn-full" id="joinRoomBtn">Join Table</button>
+          <button class="btn btn-neon btn-full" id="joinRoomBtn">Join Table</button>
         </div>
-      </div>
-
-      <!-- Payout Reference Strip -->
-      <div class="payouts-strip">
-        <div class="payout-item"><span>PLAYER WIN</span><strong>1 : 1</strong></div>
-        <div class="payout-item"><span>BANKER WIN</span><strong>0.95 : 1 (5% comm.)</strong></div>
-        <div class="payout-item"><span>TIE GAME</span><strong>8 : 1 (Main bets push)</strong></div>
-        <div class="payout-item"><span>PLAYER / BANKER PAIR</span><strong>11 : 1</strong></div>
       </div>
     </div>
   </section>
@@ -643,69 +977,72 @@
   <section id="gameScreen" class="hidden">
     <header class="topbar">
       <div class="top-left">
-        <button class="btn-ghost" id="leaveTableBtn">← Home</button>
+        <button class="btn-ghost" id="leaveTableBtn">← Home & History</button>
         <div class="room-pill" id="roomCodePill">
           ROOM <code id="roomCodeDisplay">------</code>
-          <button class="btn-ghost" id="copyCodeBtn" style="padding:3px 8px;">Copy</button>
+          <button class="btn-ghost" id="copyCodeBtn" style="padding:3px 9px;">Copy</button>
         </div>
         <span class="cap-pill" id="capDisplay">1 / 4 Seated</span>
       </div>
       <div class="top-actions">
         <span style="font-size:12px; color:var(--muted);">Shoe: <b id="shoeCount" style="color:#fff;">416</b></span>
         <button class="btn-ghost hidden" id="refillBtn">+10,000 Refill</button>
+        <button class="btn-ghost" id="fxToggleGame">Vegas FX: ON</button>
         <button class="btn-ghost" id="muteBtn">Sound: ON</button>
       </div>
     </header>
 
-    <!-- Dynamic 1 to 6 Player Seats -->
     <section class="seats-bar" id="seatsBar"></section>
 
     <main class="table-wrap">
-      <div class="hands-area">
-        <div class="hand-box">
-          <div class="hand-header">PLAYER <span class="score-pill" id="pScore">-</span></div>
-          <div class="cards-row" id="pCards"></div>
+      <div class="felt-stage">
+        <div class="hands-area">
+          <div class="hand-box">
+            <div class="hand-header">PLAYER <span class="score-pill" id="pScore">-</span></div>
+            <div class="cards-row" id="pCards"></div>
+          </div>
+          <div class="hand-box">
+            <div class="hand-header">BANKER <span class="score-pill" id="bScore">-</span></div>
+            <div class="cards-row" id="bCards"></div>
+          </div>
+          <div class="banner hidden" id="resultBanner">
+            <h2 id="bannerTitle">BANKER WINS</h2>
+            <p id="bannerSub">+500 pts</p>
+          </div>
         </div>
-        <div class="hand-box">
-          <div class="hand-header">BANKER <span class="score-pill" id="bScore">-</span></div>
-          <div class="cards-row" id="bCards"></div>
-        </div>
-        <div class="banner hidden" id="resultBanner">
-          <h2 id="bannerTitle">BANKER WINS</h2>
-          <p id="bannerSub">+500 pts</p>
-        </div>
-      </div>
 
-      <div class="bet-grid">
-        <div class="spot" data-spot="pPair">
-          <div><div class="spot-title">P PAIR</div><div class="spot-odds">11 : 1</div></div>
-          <div class="spot-chips" id="chips-pPair"></div>
-        </div>
-        <div class="spot" data-spot="player">
-          <div><div class="spot-title" style="color:#60a5fa;">PLAYER</div><div class="spot-odds">1 : 1</div></div>
-          <div class="spot-chips" id="chips-player"></div>
-        </div>
-        <div class="spot" data-spot="tie">
-          <div><div class="spot-title" style="color:#4ade80;">TIE</div><div class="spot-odds">8 : 1</div></div>
-          <div class="spot-chips" id="chips-tie"></div>
-        </div>
-        <div class="spot" data-spot="banker">
-          <div><div class="spot-title" style="color:#f87171;">BANKER</div><div class="spot-odds">0.95 : 1</div></div>
-          <div class="spot-chips" id="chips-banker"></div>
-        </div>
-        <div class="spot" data-spot="bPair">
-          <div><div class="spot-title">B PAIR</div><div class="spot-odds">11 : 1</div></div>
-          <div class="spot-chips" id="chips-bPair"></div>
+        <div class="bet-grid">
+          <div class="spot" data-spot="pPair">
+            <div><div class="spot-title" style="color:#e9d5ff;">P PAIR</div><div class="spot-odds">11 : 1</div></div>
+            <div class="spot-chips" id="chips-pPair"></div>
+          </div>
+          <div class="spot" data-spot="player">
+            <div><div class="spot-title" style="color:#60a5fa;">PLAYER</div><div class="spot-odds">1 : 1</div></div>
+            <div class="spot-chips" id="chips-player"></div>
+          </div>
+          <div class="spot" data-spot="tie">
+            <div><div class="spot-title" style="color:#4ade80;">TIE</div><div class="spot-odds">8 : 1</div></div>
+            <div class="spot-chips" id="chips-tie"></div>
+          </div>
+          <div class="spot" data-spot="banker">
+            <div><div class="spot-title" style="color:#fb7185;">BANKER</div><div class="spot-odds">0.95 : 1</div></div>
+            <div class="spot-chips" id="chips-banker"></div>
+          </div>
+          <div class="spot" data-spot="bPair">
+            <div><div class="spot-title" style="color:#fde68a;">B PAIR</div><div class="spot-odds">11 : 1</div></div>
+            <div class="spot-chips" id="chips-bPair"></div>
+          </div>
         </div>
       </div>
 
       <div class="controls">
         <div class="chips-rack">
-          <button class="chip-btn c10" data-val="10">10</button>
-          <button class="chip-btn c50" data-val="50">50</button>
-          <button class="chip-btn c100 active" data-val="100">100</button>
-          <button class="chip-btn c500" data-val="500">500</button>
-          <button class="chip-btn c1000" data-val="1000">1K</button>
+          <button class="chip-btn c10" data-val="10" data-label="10" data-color="#2563eb">10</button>
+          <button class="chip-btn c50" data-val="50" data-label="50" data-color="#dc2626">50</button>
+          <button class="chip-btn c100 active" data-val="100" data-label="100" data-color="#16a34a">100</button>
+          <button class="chip-btn c500" data-val="500" data-label="500" data-color="#9333ea">500</button>
+          <button class="chip-btn c1000" data-val="1000" data-label="1K" data-color="#d97706">1K</button>
+          <button class="chip-btn c5000" data-val="5000" data-label="5K" data-color="#18181b">5K</button>
         </div>
         <div class="action-btns">
           <button class="sec-btn" id="rebetBtn">Rebet (R)</button>
@@ -715,7 +1052,7 @@
       </div>
 
       <div class="roadmap">
-        <span class="roadmap-label">HISTORY:</span>
+        <span class="roadmap-label">LIVE ROAD:</span>
         <div class="beads" id="beads"></div>
       </div>
     </main>
@@ -725,29 +1062,112 @@
 
   <script>
     // =========================================================
-    // PASTE YOUR SUPABASE PUBLISHABLE KEY BELOW
+    // SUPABASE CONFIGURATION
     // =========================================================
     const SUPABASE_URL = "https://ihnjdtxpjxcacxtnkvfd.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_cxnawhKS0myyUUe5V1_PWQ_lSDEbcqI";
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-
-    const SEAT_COLORS = ['#f5c542', '#38bdf8', '#4ade80', '#fb7185', '#c084fc', '#fb923c'];
+    const SEAT_COLORS = ['#f5c542', '#38bdf8', '#4ade80', '#ff5c97', '#c084fc', '#fb923c'];
 
     // App State
     let socket = null;
     let myUserId = null;
-    let myProfile = { username: 'Player', points: 0 };
+    let myProfile = { username: 'Player', points: 0, history: null };
+    let displayedPoints = 0;
     let myAvatar = localStorage.getItem('baccarat_avatar') || '👑';
     let selectedMaxPlayers = 4;
     let isSignUp = false;
     let selectedChip = 100;
     let currentRoom = null;
     let muted = false;
+    let fxEnabled = true;
+    let chartCoords = [];
 
     const $ = (id) => document.getElementById(id);
 
-    // --- Realistic Foley Audio Engine ---
+    // =========================================================
+    // VEGAS AMBIENT BACKGROUND ANIMATION
+    // =========================================================
+    const vCanvas = $('vegasCanvas');
+    const vCtx = vCanvas.getContext('2d');
+    const SUIT_GLYPHS = ['♠', '♥', '♦', '♣', '★'];
+    let particles = [];
+
+    function resizeVegasCanvas() {
+      vCanvas.width = window.innerWidth;
+      vCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', () => {
+      resizeVegasCanvas();
+      drawHistoryChart();
+    });
+    resizeVegasCanvas();
+
+    function initVegasParticles() {
+      particles = [];
+      for (let i = 0; i < 52; i++) {
+        const isSuit = i % 5 === 0;
+        particles.push({
+          x: Math.random() * vCanvas.width,
+          y: Math.random() * vCanvas.height,
+          r: isSuit ? 14 + Math.random() * 10 : 1.5 + Math.random() * 4.5,
+          vy: -(0.25 + Math.random() * 0.7),
+          vx: (Math.random() - 0.5) * 0.35,
+          alpha: 0.15 + Math.random() * 0.55,
+          pulse: Math.random() * Math.PI * 2,
+          color: ['#f5c542', '#ff2e93', '#00f0ff', '#fff0a8', '#a855f7'][i % 5],
+          suit: isSuit ? SUIT_GLYPHS[i % SUIT_GLYPHS.length] : null
+        });
+      }
+    }
+    initVegasParticles();
+
+    function animateVegasBG() {
+      if (fxEnabled) {
+        vCtx.clearRect(0, 0, vCanvas.width, vCanvas.height);
+        for (const p of particles) {
+          p.y += p.vy;
+          p.x += p.vx;
+          p.pulse += 0.03;
+          if (p.y < -30) { p.y = vCanvas.height + 20; p.x = Math.random() * vCanvas.width; }
+          if (p.x < -30) p.x = vCanvas.width + 20;
+          if (p.x > vCanvas.width + 30) p.x = -20;
+
+          const a = p.alpha * (0.65 + 0.35 * Math.sin(p.pulse));
+          vCtx.save();
+          vCtx.globalAlpha = a;
+          vCtx.fillStyle = p.color;
+          vCtx.shadowColor = p.color;
+          vCtx.shadowBlur = 14;
+          if (p.suit) {
+            vCtx.font = `bold ${p.r}px serif`;
+            vCtx.fillText(p.suit, p.x, p.y);
+          } else {
+            vCtx.beginPath();
+            vCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            vCtx.fill();
+          }
+          vCtx.restore();
+        }
+      }
+      requestAnimationFrame(animateVegasBG);
+    }
+    animateVegasBG();
+
+    function toggleVegasFX() {
+      fxEnabled = !fxEnabled;
+      document.body.classList.toggle('fx-off', !fxEnabled);
+      const txt = fxEnabled ? 'Vegas FX: ON' : 'Vegas FX: OFF';
+      $('fxToggleHome').textContent = txt;
+      $('fxToggleGame').textContent = txt;
+    }
+    $('fxToggleHome').onclick = toggleVegasFX;
+    $('fxToggleGame').onclick = toggleVegasFX;
+
+    // =========================================================
+    // SATISFYING WEB AUDIO FOLEY + VEGAS REWARD SFX
+    // =========================================================
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let actx = null;
     function getAudio() {
@@ -755,37 +1175,358 @@
       if (actx.state === 'suspended') actx.resume();
       return actx;
     }
-    function playChipSound() {
+
+    function playChipClack(heavy = false) {
       if (muted) return;
       const ctx = getAudio(), now = ctx.currentTime;
-      [2600, 3900].forEach((freq, i) => {
+      const pitchShift = 0.94 + Math.random() * 0.12;
+
+      // Crisp ceramic transient burst
+      const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.025), ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / 140);
+      const noise = ctx.createBufferSource(); noise.buffer = buf;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3400 * pitchShift;
+      const ng = ctx.createGain(); ng.gain.setValueAtTime(heavy ? 0.35 : 0.24, now);
+      noise.connect(bp).connect(ng).connect(ctx.destination);
+      noise.start(now);
+
+      // Dual metallic casino chip ring
+      const freqs = heavy ? [2200, 3400, 5100] : [2850, 4450];
+      freqs.forEach((f, idx) => {
         const osc = ctx.createOscillator(), g = ctx.createGain();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, now + i * 0.025);
-        g.gain.setValueAtTime(0.14, now + i * 0.025);
-        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.025 + 0.05);
+        osc.frequency.setValueAtTime(f * pitchShift, now + idx * 0.018);
+        g.gain.setValueAtTime(heavy ? 0.16 : 0.11, now + idx * 0.018);
+        g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.018 + (heavy ? 0.09 : 0.055));
         osc.connect(g).connect(ctx.destination);
-        osc.start(now + i * 0.025);
-        osc.stop(now + i * 0.025 + 0.055);
+        osc.start(now + idx * 0.018);
+        osc.stop(now + idx * 0.018 + 0.1);
       });
     }
+
     function playCardSound() {
       if (muted) return;
       const ctx = getAudio(), now = ctx.currentTime;
-      const buf = ctx.createBuffer(1, ctx.sampleRate * 0.08, ctx.sampleRate);
+      const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.09), ctx.sampleRate);
       const data = buf.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / 600);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / 650);
       const src = ctx.createBufferSource(); src.buffer = buf;
-      const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 1400;
-      const g = ctx.createGain(); g.gain.setValueAtTime(0.35, now);
+      const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 1350;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.38, now);
       src.connect(filter).connect(g).connect(ctx.destination);
       src.start(now);
     }
-    function playWinCascade() {
+
+    function playVegasWinFanfare() {
       if (muted) return;
-      for (let i = 0; i < 5; i++) setTimeout(playChipSound, i * 70);
+      const ctx = getAudio(), now = ctx.currentTime;
+      // Chip shower
+      for (let i = 0; i < 7; i++) setTimeout(() => playChipClack(i === 6), i * 65);
+      // Warm sparkling major triad chime
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        const osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.075);
+        g.gain.setValueAtTime(0.11, now + i * 0.075);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.075 + 0.42);
+        osc.connect(g).connect(ctx.destination);
+        osc.start(now + i * 0.075);
+        osc.stop(now + i * 0.075 + 0.45);
+      });
     }
 
+    // =========================================================
+    // VISUAL FX: FLYING CHIPS, SPARKS & WIN CONFETTI
+    // =========================================================
+    function spawnSparks(x, y, count = 10, colors = ['#f5c542', '#fff0a8', '#ff2e93', '#22ff88']) {
+      for (let i = 0; i < count; i++) {
+        const s = document.createElement('div');
+        s.className = 'spark';
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+        const dist = 30 + Math.random() * 55;
+        const dx = Math.cos(angle) * dist;
+        const dy = Math.sin(angle) * dist;
+        const col = colors[i % colors.length];
+        s.style.left = x + 'px';
+        s.style.top = y + 'px';
+        s.style.background = col;
+        s.style.boxShadow = `0 0 10px ${col}`;
+        document.body.appendChild(s);
+
+        s.animate([
+          { transform: 'translate(0,0) scale(1)', opacity: 1 },
+          { transform: `translate(${dx}px, ${dy}px) scale(0.1)`, opacity: 0 }
+        ], { duration: 480 + Math.random() * 200, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+        setTimeout(() => s.remove(), 700);
+      }
+    }
+
+    function spawnWinConfetti() {
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight * 0.38;
+      spawnSparks(cx, cy, 34, ['#f5c542', '#fff0a8', '#22ff88', '#ff2e93', '#00f0ff']);
+      setTimeout(() => spawnSparks(cx - 140, cy + 20, 18), 120);
+      setTimeout(() => spawnSparks(cx + 140, cy + 20, 18), 220);
+    }
+
+    function launchFlyingChip(spotEl, amount) {
+      const activeBtn = document.querySelector('.chip-btn.active');
+      if (!activeBtn || !spotEl) return;
+
+      const from = activeBtn.getBoundingClientRect();
+      const to = spotEl.getBoundingClientRect();
+
+      const startX = from.left + from.width / 2 - 26;
+      const startY = from.top + from.height / 2 - 26;
+      const endX = to.left + to.width / 2 - 26 + (Math.random() - 0.5) * 20;
+      const endY = to.top + to.height * 0.62 - 26 + (Math.random() - 0.5) * 10;
+
+      const fly = document.createElement('div');
+      fly.className = 'flying-chip';
+      fly.style.left = startX + 'px';
+      fly.style.top = startY + 'px';
+      fly.style.background = activeBtn.dataset.color || '#d97706';
+      if (amount === 5000) {
+        fly.style.borderColor = '#f5c542';
+        fly.style.color = '#fff0a8';
+      }
+      fly.textContent = activeBtn.dataset.label || amount;
+      document.body.appendChild(fly);
+
+      requestAnimationFrame(() => {
+        fly.style.transform = `translate(${endX - startX}px, ${endY - startY}px) scale(0.75) rotate(260deg)`;
+      });
+
+      setTimeout(() => {
+        fly.remove();
+        playChipClack(amount >= 1000);
+
+        // Ripple inside betting spot
+        const rip = document.createElement('div');
+        rip.className = 'impact-ripple';
+        spotEl.appendChild(rip);
+        setTimeout(() => rip.remove(), 560);
+
+        // Floating +amount popup
+        const fl = document.createElement('div');
+        fl.className = 'float-amt';
+        fl.style.left = (to.left + to.width / 2) + 'px';
+        fl.style.top = (to.top + to.height * 0.45) + 'px';
+        fl.textContent = '+' + formatCompact(amount);
+        document.body.appendChild(fl);
+        setTimeout(() => fl.remove(), 760);
+
+        spawnSparks(to.left + to.width / 2, to.top + to.height * 0.6, amount >= 1000 ? 14 : 7);
+      }, 220);
+    }
+
+    function formatCompact(n) {
+      if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+      if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+      return n.toLocaleString();
+    }
+
+    function animateRollingBalance(target) {
+      const start = displayedPoints;
+      const diff = target - start;
+      if (diff === 0) {
+        $('navPoints').textContent = target.toLocaleString();
+        $('heroPoints').textContent = target.toLocaleString();
+        return;
+      }
+      const duration = 480;
+      const t0 = performance.now();
+      function step(now) {
+        const p = Math.min(1, (now - t0) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const val = Math.round(start + diff * eased);
+        $('navPoints').textContent = val.toLocaleString();
+        $('heroPoints').textContent = val.toLocaleString();
+        if (p < 1) requestAnimationFrame(step);
+        else displayedPoints = target;
+      }
+      requestAnimationFrame(step);
+    }
+
+    // =========================================================
+    // HOME BANKROLL HISTORY CHART & LEDGER
+    // =========================================================
+    function friendlyReason(r) {
+      const map = {
+        start: 'Starting Balance',
+        manual_add_10k: 'Vault Deposit (+10K)',
+        manual_sub_10k: 'Vault Withdraw (-10K)',
+        payout: 'Winning Payout',
+        rebet: 'Rebet Wager',
+        bet_player: 'Bet: Player',
+        bet_banker: 'Bet: Banker',
+        bet_tie: 'Bet: Tie',
+        bet_pPair: 'Bet: Player Pair',
+        bet_bPair: 'Bet: Banker Pair',
+        bet_refund: 'Bets Cleared',
+        leave_refund: 'Left Table Refund',
+        free_refill: 'Free Refill (+10K)'
+      };
+      return map[r] || r;
+    }
+
+    function renderHistoryDashboard(history) {
+      if (!history) return;
+      const { stats, ledger } = history;
+
+      $('statPeak').textContent = stats.peak.toLocaleString() + ' pts';
+      $('statWagered').textContent = stats.totalWagered.toLocaleString() + ' pts';
+      $('statWon').textContent = stats.totalWon.toLocaleString() + ' pts';
+
+      const netEl = $('statNet');
+      netEl.textContent = (stats.netGame >= 0 ? '+' : '') + stats.netGame.toLocaleString() + ' pts';
+      netEl.className = stats.netGame > 0 ? 'pos' : (stats.netGame < 0 ? 'neg' : '');
+
+      const list = $('ledgerList');
+      if (!ledger || ledger.length === 0) {
+        list.innerHTML = `<div style="color:var(--muted); font-size:13px; text-align:center; padding:34px 0;">
+          No history yet. Play a hand or click +10,000 / -10,000!
+        </div>`;
+      } else {
+        list.innerHTML = '';
+        ledger.forEach((row) => {
+          const item = document.createElement('div');
+          item.className = 'ledger-row';
+          const timeStr = new Date(row.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          const sign = row.delta >= 0 ? '+' : '';
+          item.innerHTML = `
+            <div class="ledger-left">
+              <span class="ledger-reason">${friendlyReason(row.reason)}</span>
+              <span class="ledger-time">${timeStr}</span>
+            </div>
+            <span class="ledger-delta ${row.delta >= 0 ? 'pos' : 'neg'}">${sign}${row.delta.toLocaleString()}</span>
+          `;
+          list.appendChild(item);
+        });
+      }
+
+      drawHistoryChart();
+    }
+
+    function drawHistoryChart() {
+      const canvas = $('historyChart');
+      if (!canvas || $('homeScreen').classList.contains('hidden')) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width, H = rect.height;
+      const padL = 62, padR = 18, padT = 20, padB = 26;
+      ctx.clearRect(0, 0, W, H);
+
+      const curve = myProfile.history?.curve || [{ balance: myProfile.points, delta: 0, reason: 'start' }];
+      const vals = curve.map((c) => c.balance);
+      let minV = Math.min(...vals);
+      let maxV = Math.max(...vals);
+      if (minV === maxV) { minV = Math.max(0, minV - 5000); maxV = maxV + 5000; }
+      const padRange = (maxV - minV) * 0.12;
+      minV = Math.max(0, minV - padRange);
+      maxV = maxV + padRange;
+
+      // Grid lines & Y-axis labels
+      ctx.strokeStyle = 'rgba(245, 197, 66, 0.12)';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#9f94b8';
+      ctx.font = 'bold 11px Segoe UI, sans-serif';
+      ctx.textAlign = 'right';
+
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + ((H - padT - padB) * i) / 4;
+        const val = Math.round(maxV - ((maxV - minV) * i) / 4);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(W - padR, y);
+        ctx.stroke();
+        ctx.fillText(formatCompact(val), padL - 8, y + 4);
+      }
+
+      // Compute coordinates
+      chartCoords = curve.map((pt, i) => {
+        const x = curve.length === 1
+          ? (padL + W - padR) / 2
+          : padL + ((W - padL - padR) * i) / (curve.length - 1);
+        const y = padT + (H - padT - padB) * (1 - (pt.balance - minV) / (maxV - minV));
+        return { x, y, pt };
+      });
+
+      // Area gradient fill
+      if (chartCoords.length > 1) {
+        const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
+        grad.addColorStop(0, 'rgba(245, 197, 66, 0.42)');
+        grad.addColorStop(0.65, 'rgba(255, 46, 147, 0.14)');
+        grad.addColorStop(1, 'rgba(255, 46, 147, 0.0)');
+
+        ctx.beginPath();
+        ctx.moveTo(chartCoords[0].x, H - padB);
+        chartCoords.forEach((c) => ctx.lineTo(c.x, c.y));
+        ctx.lineTo(chartCoords[chartCoords.length - 1].x, H - padB);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Glowing neon gold line
+        ctx.save();
+        ctx.beginPath();
+        chartCoords.forEach((c, i) => (i === 0 ? ctx.moveTo(c.x, c.y) : ctx.lineTo(c.x, c.y)));
+        ctx.strokeStyle = '#f5c542';
+        ctx.lineWidth = 3;
+        ctx.shadowColor = '#f5c542';
+        ctx.shadowBlur = 12;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Glowing dots on points
+      chartCoords.forEach((c, idx) => {
+        const isLast = idx === chartCoords.length - 1;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, isLast ? 5.5 : 3, 0, Math.PI * 2);
+        ctx.fillStyle = isLast ? '#22ff88' : '#fff0a8';
+        ctx.fill();
+        if (isLast) {
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      });
+    }
+
+    // Chart hover tooltip
+    $('historyChart').addEventListener('mousemove', (e) => {
+      if (!chartCoords.length) return;
+      const rect = e.target.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      let nearest = chartCoords[0], bestDist = Infinity;
+      for (const c of chartCoords) {
+        const d = Math.abs(c.x - mx);
+        if (d < bestDist) { bestDist = d; nearest = c; }
+      }
+      const tip = $('chartTooltip');
+      const sign = nearest.pt.delta > 0 ? '+' : '';
+      const deltaStr = nearest.pt.delta !== 0 ? ` (${sign}${nearest.pt.delta.toLocaleString()})` : '';
+      tip.innerHTML = `<b style="color:#fff0a8;">${nearest.pt.balance.toLocaleString()} pts</b><br><span style="color:#d0c6e0;">${friendlyReason(nearest.pt.reason)}${deltaStr}</span>`;
+      tip.classList.remove('hidden');
+      const leftPos = Math.min(rect.width - 175, Math.max(8, nearest.x - 65));
+      const topPos = Math.max(8, nearest.y - 54);
+      tip.style.left = leftPos + 'px';
+      tip.style.top = topPos + 'px';
+    });
+    $('historyChart').addEventListener('mouseleave', () => $('chartTooltip').classList.add('hidden'));
+
+    // =========================================================
+    // UI HELPERS & AUTH
+    // =========================================================
     function showToast(msg) {
       $('toast').textContent = msg;
       $('toast').classList.remove('hidden');
@@ -796,52 +1537,70 @@
       $('authScreen').classList.toggle('hidden', name !== 'auth');
       $('homeScreen').classList.toggle('hidden', name !== 'home');
       $('gameScreen').classList.toggle('hidden', name !== 'game');
+      if (name === 'home') setTimeout(drawHistoryChart, 60);
     }
 
     function updateHomeProfileUI() {
       $('navUsername').textContent = myProfile.username;
       $('heroUsername').textContent = `Welcome, ${myProfile.username}`;
-      $('navPoints').textContent = myProfile.points.toLocaleString();
-      $('heroPoints').textContent = myProfile.points.toLocaleString();
       $('navAvatar').textContent = myAvatar;
       $('heroAvatar').textContent = myAvatar;
-      $('homeRefillBtn').classList.toggle('hidden', myProfile.points > 0);
+      animateRollingBalance(myProfile.points);
 
       document.querySelectorAll('.avatar-opt').forEach((btn) => {
         btn.classList.toggle('selected', btn.dataset.av === myAvatar);
       });
+      if (myProfile.history) renderHistoryDashboard(myProfile.history);
     }
 
-    // --- Avatar Picker ---
+    // Avatar Picker
     document.querySelectorAll('.avatar-opt').forEach((btn) => {
       btn.onclick = () => {
         myAvatar = btn.dataset.av;
         localStorage.setItem('baccarat_avatar', myAvatar);
         updateHomeProfileUI();
         if (socket) socket.emit('set_avatar', myAvatar);
-        playChipSound();
+        playChipClack(false);
       };
     });
 
-    // --- Seat Count Selector (2 to 6) ---
+    // Seat Count Picker (2 to 6)
     document.querySelectorAll('.seat-pill').forEach((pill) => {
       pill.onclick = () => {
         document.querySelectorAll('.seat-pill').forEach((p) => p.classList.remove('active'));
         pill.classList.add('active');
         selectedMaxPlayers = parseInt(pill.dataset.max, 10);
         $('selectedSeatsText').textContent = `${selectedMaxPlayers} Players`;
+        playChipClack(false);
       };
     });
 
-    // --- Auth Logic ---
+    // Home Vault +10K / -10K Buttons
+    $('add10kBtn').onclick = (e) => {
+      if (!socket) return;
+      socket.emit('manual_adjust', { delta: 10000 });
+      playVegasWinFanfare();
+      const r = e.target.getBoundingClientRect();
+      spawnSparks(r.left + r.width / 2, r.top + r.height / 2, 16, ['#22ff88', '#f5c542', '#fff0a8']);
+      showToast('+10,000 pts added to your vault!');
+    };
+    $('sub10kBtn').onclick = (e) => {
+      if (!socket) return;
+      socket.emit('manual_adjust', { delta: -10000 });
+      playChipClack(true);
+      const r = e.target.getBoundingClientRect();
+      spawnSparks(r.left + r.width / 2, r.top + r.height / 2, 10, ['#ef4444', '#f5c542']);
+    };
+
+    // Auth Logic
     $('switchAuthMode').onclick = () => {
       isSignUp = !isSignUp;
       $('userField').classList.toggle('hidden', !isSignUp);
-      $('authHeading').textContent = isSignUp ? 'Create Account' : 'Welcome Back';
-      $('authSubmitBtn').textContent = isSignUp ? 'Create Account (+10,000 pts)' : 'Log In';
-      $('authSub').textContent = isSignUp ? 'Claim your 10,000 free starting points' : 'Sign in to enter the lounge';
-      $('switchPrompt').textContent = isSignUp ? 'Already have an account?' : 'New here?';
-      $('switchAuthMode').textContent = isSignUp ? 'Log In' : 'Create Free Account (+10,000 pts)';
+      $('authHeading').textContent = isSignUp ? 'Create VIP Account' : 'VIP Sign In';
+      $('authSubmitBtn').textContent = isSignUp ? 'Create Account (+10,000 pts)' : 'Enter Casino';
+      $('authSub').textContent = isSignUp ? 'Claim your 10,000 starting points' : 'Enter the Vegas lounge';
+      $('switchPrompt').textContent = isSignUp ? 'Already a member?' : 'New high roller?';
+      $('switchAuthMode').textContent = isSignUp ? 'Sign In' : 'Create Free Account (+10,000 pts)';
       $('authErr').textContent = '';
     };
 
@@ -887,7 +1646,9 @@
       location.reload();
     };
 
-    // --- Socket.IO Connection ---
+    // =========================================================
+    // SOCKET.IO CONNECTION
+    // =========================================================
     function connectSocket(token) {
       socket = io({ auth: { token } });
 
@@ -927,10 +1688,8 @@
         showScreen('game');
       });
 
-      socket.on('left_room', ({ points }) => {
+      socket.on('left_room', () => {
         currentRoom = null;
-        if (typeof points === 'number') myProfile.points = points;
-        updateHomeProfileUI();
         showScreen('home');
       });
 
@@ -944,7 +1703,6 @@
       });
     }
 
-    // --- Home Dashboard Buttons ---
     $('playSoloBtn').onclick = () => {
       socket && socket.emit('create_room', { mode: 'solo', maxPlayers: 1, avatar: myAvatar });
     };
@@ -956,21 +1714,31 @@
       if (!code) { $('homeErr').textContent = 'Enter a 6-letter room code first.'; return; }
       socket && socket.emit('join_room', { code, avatar: myAvatar });
     };
-    $('homeRefillBtn').onclick = () => socket && socket.emit('refill_points');
     $('leaveTableBtn').onclick = () => socket && socket.emit('leave_room');
     $('copyCodeBtn').onclick = () => {
       navigator.clipboard.writeText($('roomCodeDisplay').textContent);
       showToast('Room code copied!');
     };
 
-    // --- Render Dynamic Multi-Player Table ---
+    // =========================================================
+    // RENDER MULTI-PLAYER SEATS & 3D STACKED CHIP TOWERS
+    // =========================================================
+    function chipColorForAmount(amt) {
+      if (amt >= 5000) return '#18181b';
+      if (amt >= 1000) return '#d97706';
+      if (amt >= 500) return '#9333ea';
+      if (amt >= 100) return '#16a34a';
+      if (amt >= 50) return '#dc2626';
+      return '#2563eb';
+    }
+
     function renderRoomState(state) {
       $('shoeCount').textContent = state.cardsLeft;
       $('capDisplay').textContent = state.mode === 'solo'
-        ? 'SOLO VIP TABLE'
+        ? '★ SOLO VIP TABLE ★'
         : `${state.players.length} / ${state.maxPlayers} Seated`;
 
-      // Render dynamic seats (1 up to maxPlayers)
+      // Seats bar
       const seatsBar = $('seatsBar');
       seatsBar.innerHTML = '';
 
@@ -979,7 +1747,7 @@
         const color = SEAT_COLORS[i % SEAT_COLORS.length];
         const card = document.createElement('div');
         card.className = 'seat-card' + (p ? '' : ' empty');
-        card.style.borderLeftColor = p ? color : '#334155';
+        card.style.borderLeftColor = p ? color : '#475569';
 
         if (p) {
           const isMe = p.id === myUserId;
@@ -995,7 +1763,8 @@
 
           if (isMe) {
             myProfile.points = p.points;
-            $('refillBtn').classList.toggle('hidden', p.points > 0);
+            displayedPoints = p.points;
+            $('refillBtn').classList.toggle('hidden', p.points >= 10);
             const btn = $('readyBtn');
             if (state.phase === 'DEALING') {
               btn.disabled = true;
@@ -1020,26 +1789,41 @@
         seatsBar.appendChild(card);
       }
 
-      // Render color-coded chips for all seated players
+      // Render 3D stacked chip towers on every betting spot
       const spots = ['pPair', 'player', 'tie', 'banker', 'bPair'];
       spots.forEach((spot) => {
         const container = $(`chips-${spot}`);
         container.innerHTML = '';
+
         state.players.forEach((p) => {
           const amt = p.bets && p.bets[spot];
           if (amt > 0) {
-            const color = SEAT_COLORS[p.seatIndex % SEAT_COLORS.length];
-            const tag = document.createElement('span');
-            tag.className = 'chip-tag';
-            tag.style.background = color;
-            tag.textContent = `${p.avatar || ''} ${p.username.slice(0, 6)}: ${amt}`;
-            container.appendChild(tag);
+            const seatColor = SEAT_COLORS[p.seatIndex % SEAT_COLORS.length];
+            const discColor = chipColorForAmount(amt);
+            const discCount = amt >= 5000 ? 5 : amt >= 1000 ? 4 : amt >= 500 ? 3 : amt >= 100 ? 2 : 1;
+
+            const tower = document.createElement('div');
+            tower.className = 'chip-tower';
+
+            let discsHTML = '';
+            for (let d = 0; d < discCount; d++) {
+              const borderCol = amt >= 5000 ? '#f5c542' : 'rgba(255,255,255,0.88)';
+              discsHTML += `<div class="mini-disc" style="bottom:${d * 4}px; background:${discColor}; border-color:${borderCol};"></div>`;
+            }
+
+            tower.innerHTML = `
+              <div class="disc-stack">${discsHTML}</div>
+              <span class="tower-label" style="background:${seatColor};">${p.avatar || ''} ${formatCompact(amt)}</span>
+            `;
+            container.appendChild(tower);
           }
         });
       });
     }
 
-    // --- Card Dealing Animation ---
+    // =========================================================
+    // CARD DEALING ANIMATION
+    // =========================================================
     function makeCardEl(card, isThird) {
       const div = document.createElement('div');
       const isRed = card.suit === '♥' || card.suit === '♦';
@@ -1084,7 +1868,7 @@
             bSum = (bSum + cardVal(step.card.rank)) % 10;
             $('bScore').textContent = bSum;
           }
-        }, idx * 480);
+        }, idx * 460);
       });
 
       setTimeout(() => {
@@ -1092,19 +1876,25 @@
         if (winSpot) winSpot.classList.add('win-glow');
 
         const titleMap = { player: 'PLAYER WINS', banker: 'BANKER WINS', tie: 'TIE GAME' };
-        $('bannerTitle').textContent = (hand.natural ? 'NATURAL • ' : '') + titleMap[hand.outcome];
+        $('bannerTitle').textContent = (hand.natural ? '★ NATURAL • ' : '★ ') + titleMap[hand.outcome] + ' ★';
 
         const myRes = payouts[myUserId];
         if (myRes && myRes.bet > 0) {
           if (myRes.net > 0) {
-            $('bannerSub').textContent = `You won +${myRes.net.toLocaleString()} pts!`;
-            playWinCascade();
+            $('bannerSub').style.color = '#22ff88';
+            $('bannerSub').textContent = `JACKPOT! +${myRes.net.toLocaleString()} pts`;
+            playVegasWinFanfare();
+            spawnWinConfetti();
           } else if (myRes.net === 0) {
-            $('bannerSub').textContent = 'Push — bet returned';
+            $('bannerSub').style.color = '#fff0a8';
+            $('bannerSub').textContent = 'Push — Bet Returned';
+            playChipClack(false);
           } else {
-            $('bannerSub').textContent = `You lost ${Math.abs(myRes.net).toLocaleString()} pts`;
+            $('bannerSub').style.color = '#ff6b8b';
+            $('bannerSub').textContent = `-${Math.abs(myRes.net).toLocaleString()} pts`;
           }
         } else {
+          $('bannerSub').style.color = '#d0c6e0';
           $('bannerSub').textContent = 'No bet placed this round';
         }
 
@@ -1114,37 +1904,47 @@
         bead.className = `bead ${hand.outcome}`;
         bead.textContent = hand.outcome[0].toUpperCase();
         $('beads').appendChild(bead);
-      }, steps.length * 480 + 250);
+      }, steps.length * 460 + 240);
     }
 
-    // --- Table Controls ---
+    // =========================================================
+    // TABLE CONTROLS & KEYBOARD SHORTCUTS
+    // =========================================================
     document.querySelectorAll('.chip-btn').forEach((btn) => {
       btn.onclick = () => {
         document.querySelectorAll('.chip-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         selectedChip = parseInt(btn.dataset.val, 10);
-        playChipSound();
+        playChipClack(selectedChip >= 1000);
       };
     });
 
     document.querySelectorAll('.spot').forEach((spotEl) => {
       spotEl.onclick = () => {
         if (!socket || !currentRoom || currentRoom.phase !== 'BETTING') return;
-        playChipSound();
+        const me = currentRoom.players.find((p) => p.id === myUserId);
+        if (!me || me.ready) return;
+        if (me.points < selectedChip) {
+          showToast('Not enough points for that chip!');
+          return;
+        }
+        launchFlyingChip(spotEl, selectedChip);
         socket.emit('place_bet', { spot: spotEl.dataset.spot, amount: selectedChip });
       };
     });
 
-    $('rebetBtn').onclick = () => { playChipSound(); socket && socket.emit('rebet'); };
-    $('clearBtn').onclick = () => socket && socket.emit('clear_bets');
+    $('rebetBtn').onclick = () => { playChipClack(true); socket && socket.emit('rebet'); };
+    $('clearBtn').onclick = () => { playChipClack(false); socket && socket.emit('clear_bets'); };
     $('readyBtn').onclick = () => socket && socket.emit('player_ready');
-    $('refillBtn').onclick = () => socket && socket.emit('refill_points');
+    $('refillBtn').onclick = () => {
+      socket && socket.emit('refill_points');
+      playVegasWinFanfare();
+    };
     $('muteBtn').onclick = () => {
       muted = !muted;
       $('muteBtn').textContent = muted ? 'Sound: OFF' : 'Sound: ON';
     };
 
-    // --- Keyboard Shortcuts ---
     window.addEventListener('keydown', (e) => {
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
       if ($('gameScreen').classList.contains('hidden')) return;
@@ -1158,12 +1958,11 @@
         $('clearBtn').click();
       } else if (e.key === 'm' || e.key === 'M') {
         $('muteBtn').click();
-      } else if (['1', '2', '3', '4', '5'].includes(e.key)) {
+      } else if (['1', '2', '3', '4', '5', '6'].includes(e.key)) {
         document.querySelectorAll('.chip-btn')[parseInt(e.key, 10) - 1]?.click();
       }
     });
 
-    // Boot
     initSession();
   </script>
 </body>
