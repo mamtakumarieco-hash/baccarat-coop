@@ -18,6 +18,16 @@ app.use(express.static('public'));
 
 const rooms = new Map();
 
+function cardVal(rank) {
+  if (rank === 'A') return 1;
+  if (['10', 'J', 'Q', 'K'].includes(rank)) return 0;
+  return parseInt(rank, 10);
+}
+
+function sumCards(cards) {
+  return cards.reduce((s, c) => s + cardVal(c.rank), 0) % 10;
+}
+
 // Build bankroll history curve & stats directly from point_ledger
 async function fetchHistory(userId, currentPoints) {
   const { data: rows, error } = await supabase
@@ -48,7 +58,6 @@ async function fetchHistory(userId, currentPoints) {
     running -= r.delta;
   }
 
-  // Starting point right before the oldest fetched transaction
   pointsRev.push({
     id: 0,
     balance: Math.max(0, running),
@@ -91,6 +100,45 @@ async function emitProfileAndHistory(socket) {
     points: socket.user.points,
     history
   });
+}
+
+function clearRoomTimers(room) {
+  if (!room) return;
+  if (room.activeRound?.timer) {
+    clearTimeout(room.activeRound.timer);
+    room.activeRound.timer = null;
+  }
+  if (room.nextPhaseTimer) {
+    clearTimeout(room.nextPhaseTimer);
+    room.nextPhaseTimer = null;
+  }
+}
+
+function pickSqueezer(room, spot) {
+  const seated = [...room.players.values()].sort((a, b) => a.seatIndex - b.seatIndex);
+  if (seated.length === 0) return null;
+
+  // 1. Highest bettor on that exact side (player or banker)
+  let best = null;
+  let bestAmt = 0;
+  for (const p of seated) {
+    const amt = p.bets?.[spot] || 0;
+    if (amt > bestAmt) {
+      bestAmt = amt;
+      best = p;
+    }
+  }
+  if (best) return best;
+
+  // 2. Fallback: highest total bettor at the table
+  for (const p of seated) {
+    const tot = Object.values(p.bets || {}).reduce((s, v) => s + v, 0);
+    if (tot > bestAmt) {
+      bestAmt = tot;
+      best = p;
+    }
+  }
+  return best || seated[0];
 }
 
 // Verify Supabase login token and load/create profile
@@ -192,9 +240,12 @@ io.on('connection', async (socket) => {
       code,
       mode,
       maxPlayers,
+      squeezeEnabled: true,
       shoe: createShoe(8),
       phase: 'BETTING',
-      players: new Map()
+      players: new Map(),
+      activeRound: null,
+      nextPhaseTimer: null
     });
 
     joinRoom(socket, code);
@@ -211,6 +262,13 @@ io.on('connection', async (socket) => {
     await leaveCurrentRoom(socket);
     await emitProfileAndHistory(socket);
     socket.emit('left_room');
+  });
+
+  socket.on('toggle_squeeze', () => {
+    const room = rooms.get(socket.roomCode);
+    if (!room) return;
+    room.squeezeEnabled = !room.squeezeEnabled;
+    broadcastRoomState(room);
   });
 
   socket.on('place_bet', async ({ spot, amount }) => {
@@ -302,19 +360,37 @@ io.on('connection', async (socket) => {
     await emitProfileAndHistory(socket);
   });
 
-  socket.on('player_ready', async () => {
+  socket.on('player_ready', () => {
     const room = rooms.get(socket.roomCode);
     if (!room || room.phase !== 'BETTING') return;
     const p = room.players.get(socket.id);
-    if (!p) return;
+    if (!p || p.ready) return;
 
     p.ready = true;
     broadcastRoomState(room);
 
     const allReady = [...room.players.values()].every((pl) => pl.ready);
     if (allReady && room.players.size >= 1) {
-      await runRound(room);
+      startRound(room);
     }
+  });
+
+  // Live synchronized Card Squeeze events
+  socket.on('squeeze_progress', ({ progress, tilt }) => {
+    const room = rooms.get(socket.roomCode);
+    const sq = room?.activeRound?.currentSqueeze;
+    if (!sq || sq.squeezerId !== socket.user.id) return;
+
+    const safeProgress = Math.max(0, Math.min(1, Number(progress) || 0));
+    const safeTilt = Math.max(-1, Math.min(1, Number(tilt) || 0));
+    socket.to(room.code).emit('squeeze_update', { progress: safeProgress, tilt: safeTilt });
+  });
+
+  socket.on('squeeze_reveal', () => {
+    const room = rooms.get(socket.roomCode);
+    const sq = room?.activeRound?.currentSqueeze;
+    if (!sq || sq.squeezerId !== socket.user.id) return;
+    finishCurrentSqueeze(room);
   });
 
   socket.on('disconnect', async () => {
@@ -371,31 +447,238 @@ async function leaveCurrentRoom(socket) {
         if (typeof newBalance === 'number') socket.user.points = newBalance;
       }
     }
+
+    const wasCurrentSqueezer = room.activeRound?.currentSqueeze?.squeezerId === socket.user.id;
     room.players.delete(socket.id);
+
     if (room.players.size === 0) {
+      clearRoomTimers(room);
       rooms.delete(room.code);
     } else {
       broadcastRoomState(room);
+      if (wasCurrentSqueezer) {
+        finishCurrentSqueeze(room);
+      } else if (room.phase === 'BETTING') {
+        const allReady = [...room.players.values()].every((pl) => pl.ready);
+        if (allReady) startRound(room);
+      }
     }
   }
   socket.leave(socket.roomCode);
   socket.roomCode = null;
 }
 
-async function runRound(room) {
+// ================= ROUND & SQUEEZE STATE MACHINE =================
+function startRound(room) {
+  clearRoomTimers(room);
   room.phase = 'DEALING';
-  broadcastRoomState(room);
 
   const hand = playBaccaratRound(room.shoe);
+  const playerSqueezer = pickSqueezer(room, 'player');
+  const bankerSqueezer = pickSqueezer(room, 'banker');
+
+  // Snapshot bets for payout settlement; keep visible on felt during the round
+  const roundBets = new Map();
+  for (const [, p] of room.players.entries()) {
+    const totalBet = Object.values(p.bets).reduce((s, v) => s + v, 0);
+    if (totalBet > 0) p.lastBets = { ...p.bets };
+    roundBets.set(p.id, { ...p.bets });
+    p.ready = false;
+  }
+
+  broadcastRoomState(room);
+
+  // FAST 3D FLIP MODE (Squeeze OFF)
+  if (!room.squeezeEnabled) {
+    room.activeRound = { hand, roundBets, settled: false, timer: null };
+    io.to(room.code).emit('deal_flip_only', { hand });
+
+    const totalCards = hand.playerCards.length + hand.bankerCards.length;
+    const waitMs = totalCards * 540 + 650;
+    room.activeRound.timer = setTimeout(() => settleRound(room), waitMs);
+    return;
+  }
+
+  // VIP INTERACTIVE SQUEEZE MODE (Squeeze ON)
+  const hasThird = hand.playerCards.length > 2 || hand.bankerCards.length > 2;
+  const squeezeQueue = [];
+  const revealedP = [];
+  const revealedB = [];
+  let initialFlips = [];
+  let faceDownSlots = [];
+
+  if (!hasThird) {
+    // 4-card hand: flip P1 & B1 in 3D, then squeeze P2 & B2
+    revealedP.push(hand.playerCards[0]);
+    revealedB.push(hand.bankerCards[0]);
+    initialFlips = [
+      { side: 'player', index: 0, card: hand.playerCards[0] },
+      { side: 'banker', index: 0, card: hand.bankerCards[0] }
+    ];
+    faceDownSlots = [
+      { side: 'player', index: 1 },
+      { side: 'banker', index: 1 }
+    ];
+    squeezeQueue.push({
+      side: 'player',
+      cardIndex: 1,
+      card: hand.playerCards[1],
+      isThird: false,
+      label: "PLAYER'S 2ND CARD",
+      squeezerId: playerSqueezer.id,
+      squeezerName: playerSqueezer.username,
+      squeezerAvatar: playerSqueezer.avatar
+    });
+    squeezeQueue.push({
+      side: 'banker',
+      cardIndex: 1,
+      card: hand.bankerCards[1],
+      isThird: false,
+      label: "BANKER'S 2ND CARD",
+      squeezerId: bankerSqueezer.id,
+      squeezerName: bankerSqueezer.username,
+      squeezerAvatar: bankerSqueezer.avatar
+    });
+  } else {
+    // 5- or 6-card hand: flip first 4 cards to establish tension, then squeeze 3rd card(s)
+    revealedP.push(hand.playerCards[0], hand.playerCards[1]);
+    revealedB.push(hand.bankerCards[0], hand.bankerCards[1]);
+    initialFlips = [
+      { side: 'player', index: 0, card: hand.playerCards[0] },
+      { side: 'banker', index: 0, card: hand.bankerCards[0] },
+      { side: 'player', index: 1, card: hand.playerCards[1] },
+      { side: 'banker', index: 1, card: hand.bankerCards[1] }
+    ];
+    if (hand.playerCards[2]) {
+      squeezeQueue.push({
+        side: 'player',
+        cardIndex: 2,
+        card: hand.playerCards[2],
+        isThird: true,
+        label: "PLAYER'S 3RD CARD",
+        squeezerId: playerSqueezer.id,
+        squeezerName: playerSqueezer.username,
+        squeezerAvatar: playerSqueezer.avatar
+      });
+    }
+    if (hand.bankerCards[2]) {
+      squeezeQueue.push({
+        side: 'banker',
+        cardIndex: 2,
+        card: hand.bankerCards[2],
+        isThird: true,
+        label: "BANKER'S 3RD CARD",
+        squeezerId: bankerSqueezer.id,
+        squeezerName: bankerSqueezer.username,
+        squeezerAvatar: bankerSqueezer.avatar
+      });
+    }
+  }
+
+  room.activeRound = {
+    hand,
+    roundBets,
+    queue: squeezeQueue,
+    revealedP,
+    revealedB,
+    currentSqueeze: null,
+    settled: false,
+    timer: null
+  };
+
+  io.to(room.code).emit('deal_initial', {
+    cardsLeft: hand.cardsLeft,
+    reshuffled: hand.reshuffled,
+    initialFlips,
+    faceDownSlots
+  });
+
+  const initialDelay = hasThird ? 2350 : 1650;
+  room.activeRound.timer = setTimeout(() => startNextSqueeze(room), initialDelay);
+}
+
+function startNextSqueeze(room) {
+  if (!rooms.has(room.code) || !room.activeRound) return;
+
+  if (room.activeRound.queue.length === 0) {
+    settleRound(room);
+    return;
+  }
+
+  const sq = room.activeRound.queue.shift();
+
+  // If the original squeezer left the table, reassign to a seated player
+  const stillHere = [...room.players.values()].some((p) => p.id === sq.squeezerId);
+  if (!stillHere) {
+    const fallback = pickSqueezer(room, sq.side);
+    if (!fallback) return;
+    sq.squeezerId = fallback.id;
+    sq.squeezerName = fallback.username;
+    sq.squeezerAvatar = fallback.avatar;
+  }
+
+  room.phase = 'SQUEEZING';
+  room.activeRound.currentSqueeze = sq;
+
+  const durationMs = 9500;
+  io.to(room.code).emit('squeeze_start', {
+    side: sq.side,
+    cardIndex: sq.cardIndex,
+    card: sq.card,
+    isThird: sq.isThird,
+    label: sq.label,
+    squeezerId: sq.squeezerId,
+    squeezerName: sq.squeezerName,
+    squeezerAvatar: sq.squeezerAvatar,
+    durationMs,
+    visibleScores: {
+      player: sumCards(room.activeRound.revealedP),
+      banker: sumCards(room.activeRound.revealedB)
+    }
+  });
+
+  room.activeRound.timer = setTimeout(() => finishCurrentSqueeze(room), durationMs);
+}
+
+function finishCurrentSqueeze(room) {
+  if (!rooms.has(room.code) || !room.activeRound || !room.activeRound.currentSqueeze) return;
+
+  if (room.activeRound.timer) {
+    clearTimeout(room.activeRound.timer);
+    room.activeRound.timer = null;
+  }
+
+  const sq = room.activeRound.currentSqueeze;
+  room.activeRound.currentSqueeze = null;
+
+  if (sq.side === 'player') room.activeRound.revealedP.push(sq.card);
+  else room.activeRound.revealedB.push(sq.card);
+
+  io.to(room.code).emit('squeeze_done', {
+    side: sq.side,
+    cardIndex: sq.cardIndex,
+    card: sq.card,
+    isThird: sq.isThird,
+    newScore: sq.side === 'player'
+      ? sumCards(room.activeRound.revealedP)
+      : sumCards(room.activeRound.revealedB)
+  });
+
+  room.activeRound.timer = setTimeout(() => startNextSqueeze(room), 1150);
+}
+
+async function settleRound(room) {
+  if (!rooms.has(room.code) || !room.activeRound || room.activeRound.settled) return;
+  room.activeRound.settled = true;
+  room.phase = 'SETTLING';
+
+  const { hand, roundBets } = room.activeRound;
   const payouts = {};
 
   for (const [sockId, p] of room.players.entries()) {
-    const totalBet = Object.values(p.bets).reduce((s, v) => s + v, 0);
-    const winReturn = calculatePayout(p.bets, hand);
-
-    if (totalBet > 0) {
-      p.lastBets = { ...p.bets };
-    }
+    const bets = roundBets.get(p.id) || {};
+    const totalBet = Object.values(bets).reduce((s, v) => s + v, 0);
+    const winReturn = calculatePayout(bets, hand);
 
     if (winReturn > 0) {
       const { data: newBalance } = await supabase.rpc('adjust_points', {
@@ -403,9 +686,11 @@ async function runRound(room) {
         p_delta: winReturn,
         p_reason: 'payout'
       });
-      p.points = newBalance;
-      const sock = io.sockets.sockets.get(sockId);
-      if (sock) sock.user.points = newBalance;
+      if (typeof newBalance === 'number') {
+        p.points = newBalance;
+        const sock = io.sockets.sockets.get(sockId);
+        if (sock) sock.user.points = newBalance;
+      }
     }
 
     payouts[p.id] = {
@@ -414,17 +699,21 @@ async function runRound(room) {
       net: winReturn - totalBet,
       newBalance: p.points
     };
-    p.bets = {};
-    p.ready = false;
   }
 
-  io.to(room.code).emit('round_result', { hand, payouts });
+  io.to(room.code).emit('round_settled', { hand, payouts });
+  broadcastRoomState(room);
 
-  setTimeout(() => {
+  room.nextPhaseTimer = setTimeout(() => {
     if (!rooms.has(room.code)) return;
+    for (const [, p] of room.players.entries()) {
+      p.bets = {};
+      p.ready = false;
+    }
     room.phase = 'BETTING';
+    room.activeRound = null;
     broadcastRoomState(room);
-  }, 5000);
+  }, 3800);
 }
 
 function broadcastRoomState(room) {
@@ -433,6 +722,7 @@ function broadcastRoomState(room) {
     code: room.code,
     mode: room.mode,
     maxPlayers: room.maxPlayers,
+    squeezeEnabled: room.squeezeEnabled,
     phase: room.phase,
     cardsLeft: room.shoe.length,
     players: sortedPlayers
